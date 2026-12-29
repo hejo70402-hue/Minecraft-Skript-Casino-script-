@@ -1,0 +1,3195 @@
+# ╔═══════════════════════════════════════════════════════════════════════╗
+# ║  ZŁOTY GROSZ — kasyno na itemy                                        ║
+# ║  Skript 2.17.2 · Paper 1.21.11 · bez żadnych addonów                  ║
+# ║                                                                       ║
+# ║  Poker Texas Hold'em (2–6 osób) · Ruletka · Automaty · Kasa           ║
+# ║                                                                       ║
+# ║  Start:  1) wrzuć plik do plugins/Skript/scripts/                     ║
+# ║          2) /sk reload kasyno                                         ║
+# ║          3) stań w pustym miejscu i wpisz /kasynoadmin buduj          ║
+# ╚═══════════════════════════════════════════════════════════════════════╝
+
+options:
+	# nazwa kasyna w menu i na powitaniu (tę samą wpisz w linii p poniżej)
+	nazwa: ZŁOTY GROSZ
+	p: <gradient:##FFDF7A:##E58A1F><bold>ZŁOTY GROSZ</bold></gradient> <dark_gray>»<reset>
+	admin: kasyno.admin
+	# ile sekund ma gracz na ruch w pokerze
+	czas-ruchu: 30
+	# ile sekund ruletka przyjmuje zakłady od pierwszego żetonu
+	czas-zakladow: 20
+	# najwyższa stawka na jedno pole ruletki i jeden spin automatu (w groszach)
+	limit-stawki: 10000
+	# żetony warte najwyżej tyle groszy kasa wypłaca bez limitu,
+	# droższe tylko wtedy, gdy ktoś je wcześniej wpłacił (chroni ekonomię)
+	bez-limitu-do: 10
+
+
+# ─────────────────────────────────────────────────────────────────────────
+#  KONFIGURACJA — tu zmieniasz wartości żetonów, stoły i automat
+# ─────────────────────────────────────────────────────────────────────────
+
+function zg_konfiguracja():
+	# <<ZETONY>>  item, wartość w groszach, nazwa (od najtańszego)
+	zg_zeton(dirt, 1, "Ziemia")
+	zg_zeton(cobblestone, 2, "Bruk")
+	zg_zeton(coal, 5, "Węgiel")
+	zg_zeton(copper ingot, 10, "Sztabka miedzi")
+	zg_zeton(redstone, 20, "Czerwony pył")
+	zg_zeton(lapis lazuli, 50, "Lazuryt")
+	zg_zeton(iron ingot, 100, "Sztabka żelaza")
+	zg_zeton(gold ingot, 200, "Sztabka złota")
+	zg_zeton(emerald, 500, "Szmaragd")
+	zg_zeton(diamond, 1000, "Diament")
+	zg_zeton(netherite ingot, 10000, "Sztabka netherytu")
+	# <<KONIEC-ZETONY>>
+
+	# <<STOLY>>  numer, nazwa, mała ciemna, duża ciemna, min. wejście, maks. wejście
+	zg_stol(1, "Ziemianka", 1, 2, 40, 400)
+	zg_stol(2, "Sztygarówka", 10, 20, 400, 4000)
+	zg_stol(3, "Skarbiec", 100, 200, 4000, 40000)
+	# <<KONIEC-STOLY>>
+
+	# <<AUTOMAT>>  item, waga, mnożnik za trzy, mnożnik za dwa, nazwa
+	zg_symbol(netherite ingot, 1, 500, 3, "Netheryt")
+	zg_symbol(diamond, 2, 100, 3, "Diament")
+	zg_symbol(emerald, 4, 40, 3, "Szmaragd")
+	zg_symbol(gold ingot, 5, 20, 1, "Złoto")
+	zg_symbol(iron ingot, 6, 12, 1, "Żelazo")
+	zg_symbol(coal, 7, 8, 1, "Węgiel")
+	zg_symbol(dirt, 7, 5, 1, "Ziemia")
+	# <<KONIEC-AUTOMAT>>
+
+	# <<MFC>>  id, item, cena w groszach, nazwa, opis, czy napój, maksymalny stos
+	zg_danie("gowno", rotten flesh, 12, "Gówno na talerzu", "Po tym naprawdę chce się rzygać.", false, 16)
+	zg_danie("puffi", cooked porkchop, 18, "Kotlet z Puffi", "Chrupie jak chrupki. Smakuje jak żal.", false, 16)
+	zg_danie("pasztet", rabbit stew, 25, "Pasztet z psa", "Kucharz mówi, że to królik. Kucharz kłamie.", false, 1)
+	zg_danie("jajecznica", suspicious stew, 16, "Jajecznica z ostrej biegunki", "Jajka się skończyły. Reszta się nie skończyła.", false, 1)
+	zg_danie("mocz", honey bottle, 8, "Mocz", "Ciepły. Żółty. Nie pytaj skąd.", true, 16)
+	zg_danie("rozwodnione", water bottle, 6, "Rozwodnione gówno", "Ktoś dolał wody. I tak nie pomogło.", true, 1)
+	zg_danie("magulum", potion, 40, "Magulum", "Firmowy drink MFC. Ekran odpływa na dobre.", true, 1)
+	# <<KONIEC-MFC>>
+
+	# <<SKLEP>>  id, item, cena, nazwa, opis, stos, czy eliksir (po wypiciu uspokaja żołądek)
+	zg_towar("kilof", iron pickaxe, 800, "Kilof krupiera", "Kopie szybciej, niż kasjerka liczy resztę.", 1, false)
+	zg_towar("miecz", iron sword, 1200, "Miecz ochroniarza", "Do obstawiania stołu. I do obstawiania ruletki.", 1, false)
+	zg_towar("kapelusz", leather helmet, 400, "Kapelusz kucharza MFC", "Pachnie ladą. Zdejmij, zanim wejdziesz do domu.", 1, false)
+	zg_towar("vip", name tag, 500, "Plakietka VIP", "Nic nie daje. Wygląda, jakby dawała.", 1, false)
+	zg_towar("kosci", bone, 50, "Kości oszusta", "Wypadają szóstki. Podobno.", 16, false)
+	zg_towar("notatnik", book, 40, "Notatnik handlarza", "W środku same ceny i jedna plama.", 1, false)
+	zg_towar("amulet", gold nugget, 200, "Amulet grosza", "Podobno przyciąga żetony. Nie przyciąga.", 16, false)
+	zg_towar("zoladek", honey bottle, 30, "Eliksir żołądka", "Po MFC. Pomaga trochę i niedługo.", 8, true)
+	zg_dodatek(bread, 4, "Chleb")
+	zg_dodatek(torch, 1, "Pochodnia")
+	zg_dodatek(arrow, 2, "Strzała")
+	zg_dodatek(stick, 1, "Patyk")
+	zg_dodatek(bowl, 2, "Miska")
+	zg_dodatek(cooked beef, 8, "Stek")
+	# <<KONIEC-SKLEP>>
+
+	set {-ru::kolejnosc::*} to 0, 32, 15, 19, 4, 21, 2, 25, 17, 34, 6, 27, 13, 36, 11, 30, 8, 23, 10, 5, 24, 16, 33, 1, 20, 14, 31, 9, 22, 18, 29, 7, 28, 12, 35, 3 and 26
+	for {_n} in 1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34 and 36:
+		set {-ru::czerwone::%{_n}%} to true
+	set {-zg::boty::*} to "Zenek", "Grażyna", "Mietek", "Halina", "Sztygar" and "Krzysiek"
+
+	# miejsca przy stole pokerowym względem środka: x, z, obrót kart
+	set {-pk::x::*} to 2, -2, -4, -2, 2 and 4
+	set {-pk::z::*} to 3, 3, 0, -3, -3 and 0
+	set {-pk::obrot::*} to 0, 0, 90, 180, 180 and -90
+
+function zg_zeton(i: item type, w: integer, n: text):
+	add 1 to {-zg::zetony}
+	set {_k} to {-zg::zetony}
+	set {-zg::zeton::item::%{_k}%} to {_i}
+	set {-zg::zeton::wart::%{_k}%} to {_w}
+	set {-zg::zeton::nazwa::%{_k}%} to {_n}
+
+function zg_stol(t: integer, n: text, sb: integer, bb: integer, mi: integer, ma: integer):
+	set {-pk::%{_t}%::nazwa} to {_n}
+	set {-pk::%{_t}%::sb} to {_sb}
+	set {-pk::%{_t}%::bb} to {_bb}
+	set {-pk::%{_t}%::min} to {_mi}
+	set {-pk::%{_t}%::max} to {_ma}
+	set {-pk::%{_t}%::faza} to "czeka"
+	set {-pk::%{_t}%::tura} to 0
+	set {-pk::%{_t}%::reka} to 0
+
+function zg_symbol(i: item type, w: integer, x3: number, x2: number, n: text):
+	add 1 to {-au::symbole}
+	set {_k} to {-au::symbole}
+	set {-au::item::%{_k}%} to {_i}
+	set {-au::x3::%{_k}%} to {_x3}
+	set {-au::x2::%{_k}%} to {_x2}
+	set {-au::nazwa::%{_k}%} to {_n}
+	loop {_w} times:
+		add {_k} to {-au::beben::*}
+
+function zg_danie(id: text, i: item type, cena: integer, nazwa: text, opis: text, napoj: boolean, stos: integer):
+	add 1 to {-zg::mfc::ile}
+	set {_n} to {-zg::mfc::ile}
+	set {-zg::mfc::id::%{_n}%} to {_id}
+	set {-zg::mfc::item::%{_n}%} to {_i}
+	set {-zg::mfc::cena::%{_n}%} to {_cena}
+	set {-zg::mfc::nazwa::%{_n}%} to {_nazwa}
+	set {-zg::mfc::opis::%{_n}%} to {_opis}
+	set {-zg::mfc::napoj::%{_n}%} to {_napoj}
+	set {-zg::mfc::stos::%{_n}%} to {_stos}
+	set {-zg::mfc::nr::%{_id}%} to {_n}
+
+function zg_towar(id: text, i: item type, cena: integer, nazwa: text, opis: text, stos: integer, eliksir: boolean):
+	add 1 to {-zg::sklep::ile}
+	set {_n} to {-zg::sklep::ile}
+	set {-zg::sklep::id::%{_n}%} to {_id}
+	set {-zg::sklep::item::%{_n}%} to {_i}
+	set {-zg::sklep::cena::%{_n}%} to {_cena}
+	set {-zg::sklep::nazwa::%{_n}%} to {_nazwa}
+	set {-zg::sklep::opis::%{_n}%} to {_opis}
+	set {-zg::sklep::stos::%{_n}%} to {_stos}
+	set {-zg::sklep::eliksir::%{_n}%} to {_eliksir}
+
+function zg_dodatek(i: item type, cena: integer, nazwa: text):
+	add 1 to {-zg::dodatek::ile}
+	set {_n} to {-zg::dodatek::ile}
+	set {-zg::dodatek::item::%{_n}%} to {_i}
+	set {-zg::dodatek::cena::%{_n}%} to {_cena}
+	set {-zg::dodatek::nazwa::%{_n}%} to {_nazwa}
+
+
+# ─────────────────────────────────────────────────────────────────────────
+#  START I ZATRZYMANIE — pieniądze ze stołów i zakładów zawsze wracają
+# ─────────────────────────────────────────────────────────────────────────
+
+on load:
+	delete {-zg::*}
+	delete {-pk::*}
+	delete {-ru::*}
+	delete {-au::*}
+	delete {-ent::*}
+	zg_konfiguracja()
+	set {-ru::faza} to "czeka"
+	zg_zwroty()
+
+on unload:
+	loop all players:
+		if {-zg::gui::%uuid of loop-player%} is set:
+			close inventory of loop-player
+		if {-pk::stol::%uuid of loop-player%} is set:
+			delete {-pk::stol::%uuid of loop-player%}
+			make loop-player dismount
+	for {_m} in "hala", "stol1", "stol2" and "stol3":
+		for {_e} in {-ent::%{_m}%::*}:
+			delete entity within {_e}
+	for {_t} in integers from 1 to 3:
+		for {_e} in {-pk::%{_t}%::karty-ent::*}:
+			delete entity within {_e}
+		for {_e} in {-pk::%{_t}%::krzeslo::*}:
+			delete entity within {_e}
+		remove all players from viewers of {-pk::%{_t}%::pasek}
+
+on skript stop:
+	loop all players:
+		if {-zg::gui::%uuid of loop-player%} is set:
+			close inventory of loop-player
+
+function zg_zwroty():
+	loop {zg::stack::*}:
+		add loop-value to {zg::saldo::%loop-index%}
+	delete {zg::stack::*}
+	loop {zg::zaklad::*}:
+		set {_c::*} to split loop-index at "|"
+		add loop-value to {zg::saldo::%{_c::1}%}
+	delete {zg::zaklad::*}
+
+
+# ─────────────────────────────────────────────────────────────────────────
+#  NARZĘDZIA
+# ─────────────────────────────────────────────────────────────────────────
+
+# 5 -> "5 gr", 100 -> "1 zł", 1234 -> "12,34 zł"
+function zg_kwota(n: number) :: text:
+	set {_n} to round({_n})
+	if {_n} < 0:
+		return "-%zg_kwota(abs({_n}))%"
+	if {_n} < 100:
+		return "%{_n}% gr"
+	set {_gr} to mod({_n}, 100)
+	set {_t} to formatNumber(floor({_n} / 100), "###,###")
+	replace all "," in {_t} with " "
+	if {_gr} is 0:
+		return "%{_t}% zł"
+	if {_gr} < 10:
+		return "%{_t}%,0%{_gr}% zł"
+	return "%{_t}%,%{_gr}% zł"
+
+# "5zł", "2,50zl", "50gr" albo samo "50" (grosze) -> grosze
+function zg_parsuj(t: text) :: number:
+	set {_t} to {_t} in lowercase
+	replace all " " in {_t} with ""
+	replace all "ł" in {_t} with "l"
+	replace all "," in {_t} with "."
+	set {_x} to 1
+	if {_t} ends with "zl":
+		set {_x} to 100
+		replace all "zl" in {_t} with ""
+	else if {_t} ends with "gr":
+		replace all "gr" in {_t} with ""
+	set {_n} to {_t} parsed as number
+	if {_n} is not set:
+		return 0
+	return round({_n} * {_x})
+
+function zg_info(p: player, t: text):
+	send "{@p} <gray>%{_t}%" to {_p}
+
+function zg_blad(p: player, t: text):
+	send "{@p} <red>%{_t}%" to {_p}
+	play sound "block.note_block.bass" with volume 0.7 and pitch 0.6 to {_p}
+
+function zg_saldo(u: text) :: number:
+	return {zg::saldo::%{_u}%} ? 0
+
+# dopisuje wynik gry do bilansu (ranking)
+function zg_bilans(u: text, n: text, z: number):
+	add {_z} to {zg::bilans::%{_u}%}
+	set {zg::nick::%{_u}%} to {_n}
+
+function zg_ikona(i: item, n: text, l: texts) :: item:
+	set {_x} to {_i} named "%{_n}%"
+	set lore of {_x} to {_l::*}
+	return {_x}
+
+function zg_tlo(g: inventory, a: integer, b: integer, i: item):
+	set {_s} to {_i} named " "
+	hide tooltip of {_s}
+	for {_n} in integers from {_a} to {_b}:
+		set slot {_n} of {_g} to {_s}
+
+function zg_otworz(p: player, g: inventory, typ: text):
+	open {_g} to {_p}
+	set {-zg::gui::%uuid of {_p}%} to {_typ}
+
+function zg_loc(c: location, x: number, y: number, z: number, o: number = 0) :: location:
+	return location((x-coordinate of {_c}) + {_x}, (y-coordinate of {_c}) + {_y}, (z-coordinate of {_c}) + {_z}, world of {_c}, {_o}, 0)
+
+function zg_klucz(l: location) :: text:
+	return "%floor(x-coordinate of {_l})%_%floor(y-coordinate of {_l})%_%floor(z-coordinate of {_l})%"
+
+function zg_w_kasynie(l: location) :: boolean:
+	if {zg::loc::hala} is not set:
+		return false
+	if world of {_l} is not world of {zg::loc::hala}:
+		return false
+	if distance between {_l} and {zg::loc::hala} < 24:
+		return true
+	for {_t} in integers from 1 to 3:
+		if distance between {_l} and {zg::loc::stol%{_t}%} < 18:
+			return true
+	return false
+
+# wybrany żeton gracza (numer z listy), wspólny dla ruletki i automatów
+function zg_wybor(u: text) :: integer:
+	return {-zg::wybor::%{_u}%} ? min(4, {-zg::zetony})
+
+function zg_zmien_wybor(u: text, o: integer):
+	set {_n} to zg_wybor({_u}) + {_o}
+	loop {-zg::zetony} times:
+		if {_n} < 1:
+			set {_n} to {-zg::zetony}
+		if {_n} > {-zg::zetony}:
+			set {_n} to 1
+		if {-zg::zeton::wart::%{_n}%} <= {@limit-stawki}:
+			set {-zg::wybor::%{_u}%} to {_n}
+			stop
+		add {_o} to {_n}
+
+
+# ─────────────────────────────────────────────────────────────────────────
+#  MENU GŁÓWNE, KASA I RANKING
+# ─────────────────────────────────────────────────────────────────────────
+
+function gui_menu(p: player):
+	set {_u} to uuid of {_p}
+	set {_g} to a new chest inventory with 5 rows named "&0&l{@nazwa}"
+	zg_tlo({_g}, 0, 44, black stained glass pane)
+	set {_b} to {zg::bilans::%{_u}%} ? 0
+	set {_kol} to "<green>+"
+	if {_b} < 0:
+		set {_kol} to "<red>"
+	set {_x} to skull of {_p}
+	set slot 4 of {_g} to zg_ikona({_x}, "<yellow><bold>%{_p}%", ("<gray>Portfel: <white>%zg_kwota(zg_saldo({_u}))%", "<gray>Bilans gier: %{_kol}%%zg_kwota({_b})%"))
+	set slot 20 of {_g} to zg_ikona(name tag, "<green><bold>Poker", ("<gray>Texas Hold'em, 2–6 graczy.", "<gray>Teleport prosto do stołu.", "", "<yellow>Kliknij, aby wybrać stół"))
+	set slot 22 of {_g} to zg_ikona(clock, "<red><bold>Ruletka", ("<gray>Jedno koło dla wszystkich.", "<gray>Trafiony numer płaci 35 do 1.", "", "<yellow>Kliknij, aby postawić"))
+	set slot 24 of {_g} to zg_ikona(jukebox, "<gold><bold>Automaty", ("<gray>Trzy bębny, siedem symboli.", "<gray>Trzy netheryty płacą x%{-au::x3::1}%.", "", "<yellow>Kliknij, aby zagrać"))
+	set slot 30 of {_g} to zg_ikona(hopper, "<aqua><bold>Wpłać itemy", ("<gray>Wrzuć itemy i zamknij okno.", "<gray>Każdy ma swoją wartość.", "", "<yellow>Kliknij, aby otworzyć"))
+	set slot 32 of {_g} to zg_ikona(chest, "<aqua><bold>Wypłać itemy", ("<gray>Zamień portfel na itemy.", "", "<yellow>Kliknij, aby otworzyć"))
+	set slot 38 of {_g} to zg_ikona(rotten flesh, "<red><bold>MFC", ("<gray>Restauracja przy północnej ścianie.", "<gray>Jedzenie, po którym mdli.", "", "<yellow>Kliknij, aby otworzyć kartę"))
+	set slot 42 of {_g} to zg_ikona(emerald, "<gold><bold>Sklep", ("<gray>Handlarz Zenek, południowa ściana.", "<gray>Customowe i zwykłe itemy.", "", "<yellow>Płacisz groszami z portfela"))
+	if zg_w_kasynie(location of {_p}) is true:
+		set slot 40 of {_g} to zg_ikona(oak door, "<white><bold>Wyjdź z kasyna", ("<gray>Wrócisz tam, skąd przyszedłeś."))
+	else:
+		set slot 40 of {_g} to zg_ikona(ender pearl, "<white><bold>Wejdź do kasyna", ("<gray>Teleport do głównej sali."))
+	zg_otworz({_p}, {_g}, "menu")
+
+function gui_wplata(p: player, typ: text):
+	if {_typ} is "skarbiec":
+		set {_g} to a new chest inventory with 6 rows named "&0Skarbiec: wrzuć i zamknij"
+	else:
+		set {_g} to a new chest inventory with 6 rows named "&0Kasa: wrzuć itemy i zamknij"
+	zg_otworz({_p}, {_g}, {_typ})
+
+function zg_nr_zetonu(i: item type) :: integer:
+	# itemy z własną nazwą, opisem lub zaklęciem nie są żetonami
+	if name of {_i} is set:
+		return 0
+	if lore of {_i} is set:
+		return 0
+	if {_i} is enchanted:
+		return 0
+	for {_n} in integers from 1 to {-zg::zetony}:
+		if {_i} is {-zg::zeton::item::%{_n}%}:
+			return {_n}
+	return 0
+
+# liczy zawartość okna wpłaty; wszystko, co nie jest żetonem, wraca do gracza
+function zg_przelicz(p: player, g: inventory, typ: text):
+	set {_suma} to 0
+	set {_ile} to 0
+	for {_s} in integers from 0 to 53:
+		set {_i} to slot {_s} of {_g}
+		if {_i} is not air:
+			set slot {_s} of {_g} to air
+			set {_n} to zg_nr_zetonu({_i})
+			if {_n} > 0:
+				set {_a} to item amount of {_i}
+				add {_a} to {_ile}
+				add {_a} * {-zg::zeton::wart::%{_n}%} to {_suma}
+				add {_a} to {zg::skarbiec::%{-zg::zeton::nazwa::%{_n}%}%}
+			else:
+				set {_zwrot} to true
+				zg_daj_item({_p}, {_i})
+	if {_zwrot} is set:
+		zg_info({_p}, "Część itemów nie jest żetonami, wróciły do Ciebie. Lista: <yellow>/kasyno wyplac")
+	if {_ile} is 0:
+		stop
+	if {_typ} is "skarbiec":
+		zg_info({_p}, "Dołożono do skarbca itemy warte <green>%zg_kwota({_suma})%<gray>.")
+		stop
+	add {_suma} to {zg::saldo::%uuid of {_p}%}
+	zg_info({_p}, "Wpłacono <white>%{_ile}% szt. <gray>za <green>%zg_kwota({_suma})%<gray>. Portfel: <yellow>%zg_kwota(zg_saldo(uuid of {_p}))%")
+	play sound "block.amethyst_block.chime" with volume 1 and pitch 1.2 to {_p}
+
+function zg_daj_item(p: player, i: item):
+	if inventory of {_p} can hold {_i}:
+		give {_i} to {_p}
+	else:
+		drop {_i} at location of {_p}
+
+function zg_dostepne(n: integer) :: integer:
+	if {-zg::zeton::wart::%{_n}%} <= {@bez-limitu-do}:
+		return 1000000
+	return {zg::skarbiec::%{-zg::zeton::nazwa::%{_n}%}%} ? 0
+
+function zg_wydaj(p: player, n: integer, a: integer) :: integer:
+	set {_u} to uuid of {_p}
+	set {_w} to {-zg::zeton::wart::%{_n}%}
+	set {_a} to min({_a}, zg_dostepne({_n}), floor(zg_saldo({_u}) / {_w}))
+	if {_a} < 1:
+		return 0
+	set {_i} to {_a} of {-zg::zeton::item::%{_n}%}
+	if inventory of {_p} cannot hold {_i}:
+		return -1
+	remove {_a} * {_w} from {zg::saldo::%{_u}%}
+	remove {_a} from {zg::skarbiec::%{-zg::zeton::nazwa::%{_n}%}%}
+	if {zg::skarbiec::%{-zg::zeton::nazwa::%{_n}%}%} < 0:
+		delete {zg::skarbiec::%{-zg::zeton::nazwa::%{_n}%}%}
+	give {_i} to {_p}
+	return {_a}
+
+function gui_wyplata(p: player):
+	set {_g} to a new chest inventory with 6 rows named "&0Wypłata itemów"
+	zg_tlo({_g}, 0, 53, black stained glass pane)
+	zg_wyplata_odswiez({_p}, {_g})
+	zg_otworz({_p}, {_g}, "wyplata")
+
+function zg_wyplata_odswiez(p: player, g: inventory):
+	set {_saldo} to zg_saldo(uuid of {_p})
+	for {_n} in integers from 1 to min({-zg::zetony}, 28):
+		set {_s} to 9 + floor(({_n} - 1) / 7) * 9 + mod({_n} - 1, 7) + 1
+		set {_w} to {-zg::zeton::wart::%{_n}%}
+		set {_d} to zg_dostepne({_n})
+		set {_stan} to "<gray>W skarbcu: <white>%{_d}% szt."
+		if {_d} >= 1000000:
+			set {_stan} to "<gray>W skarbcu: <white>bez limitu"
+		else if {_d} is 0:
+			set {_stan} to "<red>Skarbiec nie ma tego itemu"
+		set slot {_s} of {_g} to zg_ikona({-zg::zeton::item::%{_n}%}, "<yellow><bold>%{-zg::zeton::nazwa::%{_n}%}%", ("<gray>Wartość: <green>%zg_kwota({_w})%", {_stan}, "<gray>Stać Cię na: <white>%floor({_saldo} / {_w})% szt.", "", "<yellow>Lewy: 1 szt.  Prawy: 16 szt.  Shift: 64 szt."))
+	set slot 48 of {_g} to zg_ikona(arrow, "<white><bold>Wróć", ("<gray>Do menu głównego."))
+	set slot 50 of {_g} to zg_ikona(chest minecart, "<green><bold>Wypłać wszystko", ("<gray>Portfel: <white>%zg_kwota({_saldo})%", "<gray>Od najcenniejszych itemów,", "<gray>ile zmieści się w ekwipunku."))
+
+function zg_wyplac_wszystko(p: player):
+	set {_przed} to zg_saldo(uuid of {_p})
+	loop {-zg::zetony} times:
+		set {_n} to {-zg::zetony} + 1 - loop-number
+		set {_proby} to 0
+		while {_proby} < 40:
+			add 1 to {_proby}
+			if zg_wydaj({_p}, {_n}, 64) < 1:
+				set {_proby} to 99
+	set {_wydano} to {_przed} - zg_saldo(uuid of {_p})
+	if {_wydano} > 0:
+		zg_info({_p}, "Wypłacono itemy warte <green>%zg_kwota({_wydano})%<gray>. W portfelu zostało <yellow>%zg_kwota(zg_saldo(uuid of {_p}))%")
+		play sound "entity.item.pickup" with volume 1 and pitch 0.8 to {_p}
+	else:
+		zg_blad({_p}, "Nie ma czego wypłacić albo brakuje miejsca w ekwipunku.")
+
+function zg_ranking(s: player):
+	send "" to {_s}
+	send "  <gold><bold>RANKING KASYNA" to {_s}
+	set {_top::*} to sorted indices of {zg::bilans::*} in descending order
+	set {_n} to 0
+	loop first 10 elements of {_top::*}:
+		add 1 to {_n}
+		set {_b} to {zg::bilans::%loop-value%}
+		set {_k} to "<green>+"
+		if {_b} < 0:
+			set {_k} to "<red>"
+		send "  <gray>%{_n}%. <white>%{zg::nick::%loop-value%}% <dark_gray>· %{_k}%%zg_kwota({_b})%" to {_s}
+	if {_n} is 0:
+		send "  <gray>Nikt jeszcze nie grał." to {_s}
+	send "" to {_s}
+
+# teleport do sali; zapamiętuje, skąd gracz przyszedł
+function zg_wejdz(p: player):
+	if {zg::loc::hala} is not set:
+		zg_blad({_p}, "Kasyno nie jest jeszcze zbudowane. Administrator: /kasynoadmin buduj")
+		stop
+	if {-pk::stol::%uuid of {_p}%} is set:
+		zg_blad({_p}, "Najpierw wstań od pokera: /poker wyjdz")
+		stop
+	if zg_w_kasynie(location of {_p}) is false:
+		set {zg::powrot::%uuid of {_p}%} to location of {_p}
+	make {_p} dismount
+	teleport {_p} to zg_loc({zg::loc::hala}, 11, 1, 0, 90)
+	play sound "block.beacon.activate" with volume 0.6 and pitch 1.4 to {_p}
+	send title "<gradient:#FFDF7A:#E58A1F><bold>{@nazwa}" with subtitle "<gray>Ziemia jest warta 1 grosz" to {_p} for 2 seconds with fade in 8 ticks and fade out 12 ticks
+	zg_ozyw_za_chwile("hala")
+
+function zg_wyjdz(p: player):
+	set {_l} to {zg::powrot::%uuid of {_p}%}
+	delete {zg::powrot::%uuid of {_p}%}
+	if {_l} is not set:
+		set {_l} to spawn of world of {_p}
+	teleport {_p} to {_l}
+	play sound "block.beacon.deactivate" with volume 0.6 and pitch 1.4 to {_p}
+
+
+# ─────────────────────────────────────────────────────────────────────────
+#  KLIKANIE W OKNACH
+# ─────────────────────────────────────────────────────────────────────────
+
+on inventory click:
+	set {_typ} to {-zg::gui::%uuid of player%}
+	if {_typ} is not set:
+		stop
+	if {_typ} is "wplata" or "skarbiec":
+		stop
+	cancel event
+	if event-inventory is not the top inventory of player:
+		stop
+	set {_s} to index of event-slot
+	set {_prawy} to false
+	if click type is right mouse button:
+		set {_prawy} to true
+	set {_shift} to false
+	if click type is left mouse button with shift or right mouse button with shift:
+		set {_shift} to true
+	zg_klik(player, {_typ}, {_s}, {_prawy}, {_shift}, event-inventory)
+
+on inventory drag:
+	set {_typ} to {-zg::gui::%uuid of player%}
+	if {_typ} is set:
+		if {_typ} is not "wplata" or "skarbiec":
+			cancel event
+
+on inventory close:
+	set {_typ} to {-zg::gui::%uuid of player%}
+	if {_typ} is not set:
+		stop
+	delete {-zg::gui::%uuid of player%}
+	if {_typ} is "wplata" or "skarbiec":
+		zg_przelicz(player, event-inventory, {_typ})
+
+function zg_klik(p: player, typ: text, s: integer, prawy: boolean, shift: boolean, g: inventory):
+	set {_u} to uuid of {_p}
+	play sound "ui.button.click" with volume 0.3 and pitch 1.4 to {_p}
+
+	if {_typ} is "menu":
+		if {_s} is 20:
+			gui_stoly({_p})
+		else if {_s} is 22:
+			ru_wejdz({_p})
+		else if {_s} is 24:
+			gui_automat({_p}, 0)
+		else if {_s} is 30:
+			gui_wplata({_p}, "wplata")
+		else if {_s} is 32:
+			gui_wyplata({_p})
+		else if {_s} is 38:
+			gui_mfc({_p})
+		else if {_s} is 42:
+			gui_sklep({_p})
+		else if {_s} is 40:
+			close inventory of {_p}
+			if zg_w_kasynie(location of {_p}) is true:
+				if {-pk::stol::%{_u}%} is set:
+					pk_wstan({_p}, true)
+				else:
+					zg_wyjdz({_p})
+			else:
+				zg_wejdz({_p})
+
+	else if {_typ} is "wyplata":
+		if {_s} is 48:
+			gui_menu({_p})
+		else if {_s} is 50:
+			zg_wyplac_wszystko({_p})
+			zg_wyplata_odswiez({_p}, {_g})
+		else:
+			set {_kol} to mod({_s}, 9)
+			set {_rzad} to floor({_s} / 9) - 1
+			if {_kol} is between 1 and 7:
+				set {_n} to {_rzad} * 7 + {_kol}
+				if {_n} is between 1 and {-zg::zetony}:
+					set {_a} to 1
+					if {_prawy} is true:
+						set {_a} to 16
+					if {_shift} is true:
+						set {_a} to 64
+					set {_w} to zg_wydaj({_p}, {_n}, {_a})
+					if {_w} is 0:
+						zg_blad({_p}, "Nie stać Cię na ten item albo nie ma go w skarbcu.")
+					else if {_w} is -1:
+						zg_blad({_p}, "Brakuje miejsca w ekwipunku.")
+					else:
+						play sound "entity.item.pickup" with volume 0.7 and pitch 1.2 to {_p}
+					zg_wyplata_odswiez({_p}, {_g})
+
+	else if {_typ} is "stoly":
+		set {_t} to 0
+		if {_s} is 11:
+			set {_t} to 1
+		if {_s} is 13:
+			set {_t} to 2
+		if {_s} is 15:
+			set {_t} to 3
+		if {_t} > 0:
+			close inventory of {_p}
+			if {_prawy} is true:
+				pk_dolacz({_p}, {_t}, {-pk::%{_t}%::max})
+			else:
+				pk_dolacz({_p}, {_t}, {-pk::%{_t}%::min})
+		if {_s} is 22:
+			gui_menu({_p})
+
+	else if {_typ} is "ruletka":
+		ru_klik({_p}, {_s}, {_prawy}, {_g})
+
+	else if {_typ} starts with "automat":
+		au_klik({_p}, {_typ}, {_s}, {_g})
+
+	else if {_typ} is "poker":
+		pk_klik({_p}, {_s})
+	else if {_typ} is "mfc":
+		mfc_klik({_p}, {_s}, {_prawy}, {_shift}, {_g})
+	else if {_typ} is "sklep":
+		sklep_klik({_p}, {_s}, {_shift}, {_g})
+
+
+# ─────────────────────────────────────────────────────────────────────────
+#  MFC I SKLEP — płacisz groszami z portfela, czyli wpłaconymi żetonami
+# ─────────────────────────────────────────────────────────────────────────
+
+function zg_stac(p: player, ile: number) :: boolean:
+	if zg_saldo(uuid of {_p}) < {_ile}:
+		zg_blad({_p}, "Nie masz %zg_kwota({_ile})% w portfelu. Wpłać żetony w kasie: /kasyno wplac")
+		return false
+	return true
+
+function mfc_item(n: integer, ile: integer) :: item:
+	set {_i} to {_ile} of {-zg::mfc::item::%{_n}%}
+	set name of {_i} to "&2%{-zg::mfc::nazwa::%{_n}%}%"
+	set {_l::1} to "&7%{-zg::mfc::opis::%{_n}%}%"
+	set {_l::2} to "&8Restauracja MFC"
+	set {_l::3} to "&8Zjedz. Albo wypij. I tak pożałujesz."
+	set lore of {_i} to {_l::*}
+	set data tag "mfc:danie" of {_i} to {-zg::mfc::id::%{_n}%}
+	return {_i}
+
+function mfc_zjedz(p: player, id: text):
+	play sound "entity.player.burp" with volume 0.9 and pitch 0.55 at {_p}
+	send action bar "<dark_green>Żołądek protestuje" to {_p}
+	if {_id} is "gowno":
+		apply nausea to {_p} for 16 seconds
+		apply hunger to {_p} for 14 seconds
+		apply slowness to {_p} for 8 seconds
+		send title "<dark_green><bold>BLEEE" with subtitle "<gray>Po tym naprawdę chce się rzygać" to {_p} for 2 seconds with fade in 2 ticks and fade out 8 ticks
+	else if {_id} is "puffi":
+		apply nausea to {_p} for 10 seconds
+		apply hunger to {_p} for 8 seconds
+		zg_info({_p}, "Kotlet chrupie. Potem chrupie już tylko sumienie.")
+	else if {_id} is "pasztet":
+		apply nausea to {_p} for 14 seconds
+		apply hunger to {_p} for 10 seconds
+		apply weakness to {_p} for 8 seconds
+		zg_info({_p}, "Pasztet siada na żołądku i nie zamierza wstać.")
+	else if {_id} is "jajecznica":
+		apply nausea to {_p} for 12 seconds
+		apply hunger to {_p} for 16 seconds
+		apply slowness to {_p} for 10 seconds
+		send title "<yellow><bold>Ostro" with subtitle "<gray>Lepiej nie odchodź od stołu" to {_p} for 2 seconds with fade in 2 ticks and fade out 8 ticks
+	else if {_id} is "mocz":
+		apply nausea to {_p} for 8 seconds
+		zg_info({_p}, "Ciepłe. Słone. Koniec recenzji.")
+	else if {_id} is "rozwodnione":
+		apply nausea to {_p} for 9 seconds
+		apply hunger to {_p} for 6 seconds
+		zg_info({_p}, "Woda nic tu nie zdziałała.")
+	else if {_id} is "magulum":
+		apply nausea to {_p} for 18 seconds
+		apply blindness to {_p} for 4 seconds
+		apply slowness to {_p} for 8 seconds
+		send title "<dark_purple><bold>MAGULUM" with subtitle "<gray>Świat odpływa" to {_p} for 2 seconds with fade in 2 ticks and fade out 10 ticks
+	else:
+		apply nausea to {_p} for 8 seconds
+
+function mfc_portfel(p: player, g: inventory):
+	set slot 18 of {_g} to zg_ikona(gold nugget, "<yellow><bold>Portfel", ("<white>%zg_kwota(zg_saldo(uuid of {_p}))%", "<gray>Płacisz groszami z kasy."))
+
+function gui_mfc(p: player):
+	set {_g} to a new chest inventory with 3 rows named "&0MFC: karta dań"
+	zg_tlo({_g}, 0, 26, brown stained glass pane)
+	set slot 4 of {_g} to zg_ikona(book, "<red><bold>MFC", ("<gray>Lewy: na wynos.", "<gray>Prawy: zjedz przy ladzie.", "<gray>Shift: cztery porcje na wynos."))
+	for {_n} in integers from 1 to {-zg::mfc::ile}:
+		set {_s} to 9 + {_n}
+		if {-zg::mfc::napoj::%{_n}%} is true:
+			set {_s} to 18 + {_n} - 4
+		set {_opis::1} to "&7%{-zg::mfc::opis::%{_n}%}%"
+		set {_opis::2} to ""
+		set {_opis::3} to "&eCena: &f%zg_kwota({-zg::mfc::cena::%{_n}%})%"
+		set {_opis::4} to "&eLewy: na wynos   Prawy: na miejscu"
+		set slot {_s} of {_g} to zg_ikona({-zg::mfc::item::%{_n}%}, "&2&l%{-zg::mfc::nazwa::%{_n}%}%", {_opis::*})
+	mfc_portfel({_p}, {_g})
+	set slot 26 of {_g} to zg_ikona(arrow, "<white><bold>Wróć", ("<gray>Do menu kasyna."))
+	zg_otworz({_p}, {_g}, "mfc")
+
+function mfc_klik(p: player, s: integer, prawy: boolean, shift: boolean, g: inventory):
+	if {_s} is 26:
+		gui_menu({_p})
+		stop
+	set {_n} to 0
+	if {_s} is between 10 and 13:
+		set {_n} to {_s} - 9
+	else if {_s} is between 19 and 21:
+		set {_n} to {_s} - 14
+	if {_n} < 1:
+		stop
+	if {_n} > {-zg::mfc::ile}:
+		stop
+	set {_ile} to 1
+	if {_shift} is true:
+		if {_prawy} is false:
+			set {_ile} to min(4, {-zg::mfc::stos::%{_n}%})
+	set {_cena} to {-zg::mfc::cena::%{_n}%} * {_ile}
+	if zg_stac({_p}, {_cena}) is false:
+		stop
+	if {_prawy} is false:
+		set {_i} to mfc_item({_n}, {_ile})
+		if inventory of {_p} cannot hold {_i}:
+			zg_blad({_p}, "Brakuje miejsca w ekwipunku.")
+			stop
+	remove {_cena} from {zg::saldo::%uuid of {_p}%}
+	if {_prawy} is true:
+		mfc_zjedz({_p}, {-zg::mfc::id::%{_n}%})
+		zg_info({_p}, "Na miejscu: &f%{-zg::mfc::nazwa::%{_n}%}% &7za &c%zg_kwota({_cena})%&7.")
+	else:
+		give {_i} to {_p}
+		zg_info({_p}, "Na wynos: &f%{_ile}% x %{-zg::mfc::nazwa::%{_n}%}% &7za &c%zg_kwota({_cena})%&7.")
+	play sound "entity.villager.yes" with volume 0.7 and pitch 1.3 to {_p}
+	mfc_portfel({_p}, {_g})
+
+function sklep_item(n: integer) :: item:
+	set {_i} to {-zg::sklep::item::%{_n}%}
+	set name of {_i} to "&6%{-zg::sklep::nazwa::%{_n}%}%"
+	set {_l::1} to "&7%{-zg::sklep::opis::%{_n}%}%"
+	set {_l::2} to "&8Sklep handlarza Zenka"
+	set lore of {_i} to {_l::*}
+	force {_i} to glint
+	if {-zg::sklep::eliksir::%{_n}%} is true:
+		set data tag "sklep:uzycie" of {_i} to {-zg::sklep::id::%{_n}%}
+	return {_i}
+
+function gui_sklep(p: player):
+	set {_g} to a new chest inventory with 6 rows named "&0Sklep: itemy za żetony"
+	zg_tlo({_g}, 0, 53, gray stained glass pane)
+	set slot 4 of {_g} to zg_ikona(book, "<gold><bold>Handlarz Zenek", ("<gray>Górny rząd: customowe itemy.", "<gray>Niżej: zwykłe, droższe niż w kasie.", "<gray>Drogie tylko, gdy są w skarbcu.", "", "<yellow>Lewy: 1 szt.  Shift: kilka szt."))
+	for {_n} in integers from 1 to {-zg::sklep::ile}:
+		set {_l::1} to "&7%{-zg::sklep::opis::%{_n}%}%"
+		set {_l::2} to ""
+		set {_l::3} to "&eCena: &f%zg_kwota({-zg::sklep::cena::%{_n}%})%"
+		set slot 9 + {_n} of {_g} to zg_ikona({-zg::sklep::item::%{_n}%}, "&6&l%{-zg::sklep::nazwa::%{_n}%}%", {_l::*})
+	set {_sloty::*} to 19, 20, 21, 22, 23, 24, 25, 28, 29, 30 and 31
+	for {_n} in integers from 1 to min(11, {-zg::zetony}):
+		set {_w} to {-zg::zeton::wart::%{_n}%} * 2
+		set {_stan} to "&7W skarbcu: bez limitu"
+		if {_w} / 2 > {@bez-limitu-do}:
+			set {_d} to {zg::skarbiec::%{-zg::zeton::nazwa::%{_n}%}%} ? 0
+			set {_stan} to "&7W skarbcu: &f%{_d}% szt."
+			if {_d} is 0:
+				set {_stan} to "&cSkarbiec tego nie ma"
+		set {_l::1} to "&7W kasie warte %zg_kwota({-zg::zeton::wart::%{_n}%})%, tu drożej."
+		set {_l::2} to {_stan}
+		set {_l::3} to "&eCena: &f%zg_kwota({_w})%"
+		set slot {_sloty::%{_n}%} of {_g} to zg_ikona({-zg::zeton::item::%{_n}%}, "&f%{-zg::zeton::nazwa::%{_n}%}%", {_l::*})
+	for {_n} in integers from 1 to {-zg::dodatek::ile}:
+		set slot 36 + {_n} of {_g} to zg_ikona({-zg::dodatek::item::%{_n}%}, "&f%{-zg::dodatek::nazwa::%{_n}%}%", ("&eCena: &f%zg_kwota({-zg::dodatek::cena::%{_n}%})%", "&7Zwykły item, bez limitu."))
+	set slot 49 of {_g} to zg_ikona(gold nugget, "<yellow><bold>Portfel", ("<white>%zg_kwota(zg_saldo(uuid of {_p}))%"))
+	set slot 53 of {_g} to zg_ikona(arrow, "<white><bold>Wróć", ("<gray>Do menu kasyna."))
+	zg_otworz({_p}, {_g}, "sklep")
+
+function sklep_kup(p: player, i: item, cena: number, ile: integer, g: inventory) :: boolean:
+	if zg_stac({_p}, {_cena}) is false:
+		return false
+	if inventory of {_p} cannot hold {_i}:
+		zg_blad({_p}, "Brakuje miejsca w ekwipunku.")
+		return false
+	remove {_cena} from {zg::saldo::%uuid of {_p}%}
+	give {_i} to {_p}
+	set slot 49 of {_g} to zg_ikona(gold nugget, "<yellow><bold>Portfel", ("<white>%zg_kwota(zg_saldo(uuid of {_p}))%"))
+	play sound "entity.villager.trade" with volume 0.8 and pitch 1.1 to {_p}
+	return true
+
+function sklep_klik(p: player, s: integer, shift: boolean, g: inventory):
+	if {_s} is 53:
+		gui_menu({_p})
+		stop
+	set {_ile} to 1
+	if {_s} is between 10 and 17:
+		set {_n} to {_s} - 9
+		if {_n} > {-zg::sklep::ile}:
+			stop
+		if {_shift} is true:
+			set {_ile} to min(8, {-zg::sklep::stos::%{_n}%})
+		set {_i} to sklep_item({_n})
+		set item amount of {_i} to {_ile}
+		if sklep_kup({_p}, {_i}, {-zg::sklep::cena::%{_n}%} * {_ile}, {_ile}, {_g}) is true:
+			zg_info({_p}, "Kupiono &f%{_ile}% x %{-zg::sklep::nazwa::%{_n}%}%&7.")
+		stop
+	set {_sloty::*} to 19, 20, 21, 22, 23, 24, 25, 28, 29, 30 and 31
+	loop {_sloty::*}:
+		if loop-value is {_s}:
+			set {_n} to loop-index
+	if {_n} is set:
+		if {_shift} is true:
+			set {_ile} to 8
+		set {_w} to {-zg::zeton::wart::%{_n}%}
+		if {_w} > {@bez-limitu-do}:
+			set {_d} to {zg::skarbiec::%{-zg::zeton::nazwa::%{_n}%}%} ? 0
+			if {_d} < {_ile}:
+				zg_blad({_p}, "W skarbcu jest tylko %{_d}% szt. %{-zg::zeton::nazwa::%{_n}%}%.")
+				stop
+		set {_i} to {_ile} of {-zg::zeton::item::%{_n}%}
+		if sklep_kup({_p}, {_i}, {_w} * 2 * {_ile}, {_ile}, {_g}) is true:
+			if {_w} > {@bez-limitu-do}:
+				remove {_ile} from {zg::skarbiec::%{-zg::zeton::nazwa::%{_n}%}%}
+			zg_info({_p}, "Kupiono &f%{_ile}% x %{-zg::zeton::nazwa::%{_n}%}%&7.")
+			gui_sklep({_p})
+		stop
+	if {_s} is between 37 and 42:
+		set {_n} to {_s} - 36
+		if {_n} > {-zg::dodatek::ile}:
+			stop
+		if {_shift} is true:
+			set {_ile} to 16
+		set {_i} to {_ile} of {-zg::dodatek::item::%{_n}%}
+		if sklep_kup({_p}, {_i}, {-zg::dodatek::cena::%{_n}%} * {_ile}, {_ile}, {_g}) is true:
+			zg_info({_p}, "Kupiono &f%{_ile}% x %{-zg::dodatek::nazwa::%{_n}%}%&7.")
+
+function lokale_idz(p: player, x: number, z: number, obrot: number):
+	if {zg::loc::hala} is set:
+		if {-pk::stol::%uuid of {_p}%} is set:
+			zg_blad({_p}, "Jesteś przy pokerze, więc nie przenoszę Cię do lady. Wstań: /poker wyjdz")
+		else:
+			if zg_w_kasynie(location of {_p}) is false:
+				set {zg::powrot::%uuid of {_p}%} to location of {_p}
+			make {_p} dismount
+			teleport {_p} to zg_loc({zg::loc::hala}, {_x}, 1, {_z}, {_obrot})
+			zg_ozyw_za_chwile("hala")
+
+
+# ─────────────────────────────────────────────────────────────────────────
+#  RULETKA — wspólne koło, jeden zero, zakłady żetonami
+# ─────────────────────────────────────────────────────────────────────────
+
+function ru_pole(s: integer) :: text:
+	if {_s} <= 35:
+		return "n%{_s} + 1%"
+	set {_n::*} to "n0", "czerwone", "czarne", "parzyste", "nieparzyste", "niskie" and "wysokie"
+	if {_s} <= 42:
+		return {_n::%{_s} - 35%}
+	if {_s} is between 45 and 47:
+		return "t%{_s} - 44%"
+	return ""
+
+function ru_nazwa(f: text) :: text:
+	if {_f} starts with "n":
+		if {_f} is "nieparzyste":
+			return "Nieparzyste"
+		if {_f} is "niskie":
+			return "1–18"
+		replace all "n" in {_f} with ""
+		return "Numer %{_f}%"
+	if {_f} is "czerwone":
+		return "Czerwone"
+	if {_f} is "czarne":
+		return "Czarne"
+	if {_f} is "parzyste":
+		return "Parzyste"
+	if {_f} is "wysokie":
+		return "19–36"
+	if {_f} is "t1":
+		return "Tuzin 1–12"
+	if {_f} is "t2":
+		return "Tuzin 13–24"
+	return "Tuzin 25–36"
+
+# ile razy stawka wraca do gracza (0 = przegrana)
+function ru_mnoznik(f: text, n: integer) :: integer:
+	if {_f} is "n%{_n}%":
+		return 36
+	if {_n} is 0:
+		return 0
+	set {_cz} to {-ru::czerwone::%{_n}%} ? false
+	if {_f} is "czerwone":
+		if {_cz} is true:
+			return 2
+	else if {_f} is "czarne":
+		if {_cz} is false:
+			return 2
+	else if {_f} is "parzyste":
+		if mod({_n}, 2) is 0:
+			return 2
+	else if {_f} is "nieparzyste":
+		if mod({_n}, 2) is 1:
+			return 2
+	else if {_f} is "niskie":
+		if {_n} <= 18:
+			return 2
+	else if {_f} is "wysokie":
+		if {_n} >= 19:
+			return 2
+	else if {_f} is "t%ceil({_n} / 12)%":
+		return 3
+	return 0
+
+function ru_ikona(u: text, f: text) :: item:
+	set {_i} to green concrete
+	set {_ile} to 1
+	set {_kolor} to "<green>"
+	set {_x} to 2
+	if {_f} starts with "t":
+		set {_i} to yellow concrete
+		set {_kolor} to "<yellow>"
+		set {_x} to 3
+	else if {_f} is "czerwone":
+		set {_i} to red wool
+		set {_kolor} to "<red>"
+	else if {_f} is "czarne":
+		set {_i} to black wool
+		set {_kolor} to "<dark_gray>"
+	else if {_f} is "parzyste", "nieparzyste", "niskie" or "wysokie":
+		set {_i} to white concrete
+		set {_kolor} to "<white>"
+	else:
+		set {_x} to 36
+		set {_t} to {_f}
+		replace all "n" in {_t} with ""
+		set {_n} to {_t} parsed as integer
+		if {_n} > 0:
+			set {_ile} to {_n}
+			if {-ru::czerwone::%{_n}%} is true:
+				set {_i} to red concrete
+				set {_kolor} to "<red>"
+			else:
+				set {_i} to black concrete
+				set {_kolor} to "<dark_gray>"
+	set {_z} to {zg::zaklad::%{_u}%|%{_f}%} ? 0
+	set {_l::1} to "<gray>Płaci <white>%{_x} - 1% do 1"
+	if {_z} > 0:
+		set {_l::2} to "<gray>Twój zakład: <green>%zg_kwota({_z})%"
+	else:
+		set {_l::2} to "<gray>Brak zakładu"
+	set {_l::3} to ""
+	set {_l::4} to "<yellow>Lewy: dołóż żeton  Prawy: zdejmij"
+	set {_i} to zg_ikona({_i}, "%{_kolor}%<bold>%ru_nazwa({_f})%", {_l::*})
+	set item amount of {_i} to {_ile}
+	if {_z} > 0:
+		force {_i} to glint
+	return {_i}
+
+function ru_suma(u: text) :: number:
+	set {_s} to 0
+	for {_n} in integers from 0 to 47:
+		set {_f} to ru_pole({_n})
+		if {_f} is not "":
+			add ({zg::zaklad::%{_u}%|%{_f}%} ? 0) to {_s}
+	return {_s}
+
+function ru_pasek(p: player, g: inventory):
+	set {_u} to uuid of {_p}
+	set {_k} to zg_wybor({_u})
+	set {_h} to "<gray>brak"
+	if size of {-ru::historia::*} > 0:
+		set {_h} to join {-ru::historia::*} with " "
+	set slot 43 of {_g} to zg_ikona(book, "<white><bold>Ostatnie numery", ({_h}))
+	set slot 44 of {_g} to zg_ikona(gold nugget, "<yellow><bold>Portfel", ("<white>%zg_kwota(zg_saldo({_u}))%", "<gray>Na stole: <green>%zg_kwota(ru_suma({_u}))%"))
+	set slot 48 of {_g} to zg_ikona(red stained glass pane, "<red><bold>Tańszy żeton", (""))
+	set {_i} to zg_ikona({-zg::zeton::item::%{_k}%}, "<yellow><bold>Twój żeton: %{-zg::zeton::nazwa::%{_k}%}%", ("<gray>Wartość: <green>%zg_kwota({-zg::zeton::wart::%{_k}%})%"))
+	set slot 49 of {_g} to {_i}
+	set slot 50 of {_g} to zg_ikona(lime stained glass pane, "<green><bold>Droższy żeton", (""))
+	set slot 51 of {_g} to zg_ikona(barrier, "<red><bold>Zdejmij wszystkie zakłady", (""))
+	set slot 52 of {_g} to zg_ikona(ender eye, "<green><bold>Kręć!", ("<gray>Kręcimy, gdy wszyscy", "<gray>obstawiający są gotowi", "<gray>albo skończy się czas."))
+	set slot 53 of {_g} to zg_ikona(arrow, "<white><bold>Zamknij", ("<gray>Zakłady zostają na stole."))
+
+function gui_ruletka(p: player):
+	set {_u} to uuid of {_p}
+	set {_g} to a new chest inventory with 6 rows named "&0Ruletka: postaw żetony"
+	for {_s} in integers from 0 to 47:
+		set {_f} to ru_pole({_s})
+		if {_f} is not "":
+			set slot {_s} of {_g} to ru_ikona({_u}, {_f})
+	ru_pasek({_p}, {_g})
+	zg_otworz({_p}, {_g}, "ruletka")
+
+function ru_wejdz(p: player):
+	if {zg::loc::hala} is not set:
+		zg_wejdz({_p})
+		stop
+	if {-pk::stol::%uuid of {_p}%} is set:
+		zg_blad({_p}, "Najpierw wstań od pokera: /poker wyjdz")
+		stop
+	set {_daleko} to true
+	if world of {_p} is world of {zg::loc::hala}:
+		if distance between location of {_p} and {zg::loc::hala} < 24:
+			set {_daleko} to false
+	if {_daleko} is true:
+		zg_wejdz({_p})
+		wait 1 second
+	if {-ru::faza} is "kreci":
+		zg_info({_p}, "Koło właśnie się kręci, postawisz za chwilę.")
+		stop
+	gui_ruletka({_p})
+
+function ru_klik(p: player, s: integer, prawy: boolean, g: inventory):
+	set {_u} to uuid of {_p}
+	if {_s} is 53:
+		close inventory of {_p}
+		stop
+	if {_s} is 48:
+		zg_zmien_wybor({_u}, -1)
+	if {_s} is 50:
+		zg_zmien_wybor({_u}, 1)
+	if {-ru::faza} is "kreci":
+		zg_blad({_p}, "Zakłady zamknięte, koło się kręci.")
+		stop
+	set {_f} to ru_pole({_s})
+	if {_f} is not "":
+		set {_z} to {zg::zaklad::%{_u}%|%{_f}%} ? 0
+		if {_prawy} is true:
+			add {_z} to {zg::saldo::%{_u}%}
+			delete {zg::zaklad::%{_u}%|%{_f}%}
+		else:
+			set {_w} to {-zg::zeton::wart::%zg_wybor({_u})%}
+			if zg_saldo({_u}) < {_w}:
+				zg_blad({_p}, "Nie masz tyle w portfelu. Wpłać itemy: /kasyno wplac")
+				stop
+			if {_z} + {_w} > {@limit-stawki}:
+				zg_blad({_p}, "Limit na jedno pole to %zg_kwota({@limit-stawki})%.")
+				stop
+			remove {_w} from {zg::saldo::%{_u}%}
+			add {_w} to {zg::zaklad::%{_u}%|%{_f}%}
+			set {-ru::gracze::%{_u}%} to {_p}
+			delete {-ru::gotowi::%{_u}%}
+			play sound "block.wood.place" with volume 0.8 and pitch 1.6 to {_p}
+			if {-ru::faza} is "czeka":
+				set {-ru::faza} to "zaklady"
+				set {-ru::czas} to {@czas-zakladow}
+		set slot {_s} of {_g} to ru_ikona({_u}, {_f})
+	if {_s} is 51:
+		for {_n} in integers from 0 to 47:
+			set {_f} to ru_pole({_n})
+			if {_f} is not "":
+				if {zg::zaklad::%{_u}%|%{_f}%} is set:
+					add {zg::zaklad::%{_u}%|%{_f}%} to {zg::saldo::%{_u}%}
+					delete {zg::zaklad::%{_u}%|%{_f}%}
+					set slot {_n} of {_g} to ru_ikona({_u}, {_f})
+	if ru_suma({_u}) is 0:
+		delete {-ru::gracze::%{_u}%}
+	if size of {-ru::gracze::*} is 0:
+		set {-ru::faza} to "czeka"
+	if {_s} is 52:
+		if ru_suma({_u}) is 0:
+			zg_blad({_p}, "Najpierw postaw żeton na wybrane pole.")
+			stop
+		set {-ru::gotowi::%{_u}%} to true
+		close inventory of {_p}
+		if size of {-ru::gotowi::*} >= size of {-ru::gracze::*}:
+			ru_krec()
+		else:
+			zg_info({_p}, "Gotowe! Czekamy na pozostałych (%{-ru::czas}% s).")
+		stop
+	ru_pasek({_p}, {_g})
+
+function ru_sekunda():
+	if {-ru::faza} is "czeka":
+		ru_holo("<gold><bold>RULETKA", "<gray>Kliknij koło, aby postawić")
+	if {-ru::faza} is "zaklady":
+		remove 1 from {-ru::czas}
+		ru_holo("<gold><bold>RULETKA", "<yellow>Koło rusza za %{-ru::czas}% s")
+		loop {-ru::gracze::*}:
+			send action bar "<yellow>Koło rusza za <white>%{-ru::czas}% s <dark_gray>| <gray>Na stole: <green>%zg_kwota(ru_suma(loop-index))%" to loop-value
+		if {-ru::czas} <= 0:
+			ru_krec()
+
+function ru_holo(a: text, b: text):
+	if {-ent::hala::holo} is valid:
+		set text of {-ent::hala::holo} to "%{_a}%%nl%%{_b}%"
+
+function ru_krec():
+	if {-ru::faza} is "kreci":
+		stop
+	set {-ru::faza} to "kreci"
+	set {_n} to random integer between 0 and 36
+	set {_poz} to 0
+	for {_i} in integers from 1 to 37:
+		if {-ru::kolejnosc::%{_i}%} is {_n}:
+			set {_poz} to {_i} - 1
+
+	# rozliczenie zapisujemy od razu — restart w trakcie kręcenia niczego nie zabierze
+	loop {-ru::gracze::*}:
+		set {_u} to loop-index
+		set {_nick::%{_u}%} to "%loop-value%"
+		set {_pl::%{_u}%} to loop-value
+		for {_s} in integers from 0 to 47:
+			set {_f} to ru_pole({_s})
+			if {_f} is not "":
+				set {_z} to {zg::zaklad::%{_u}%|%{_f}%} ? 0
+				if {_z} > 0:
+					add {_z} to {_postawil::%{_u}%}
+					add {_z} * ru_mnoznik({_f}, {_n}) to {_wygral::%{_u}%}
+					delete {zg::zaklad::%{_u}%|%{_f}%}
+		add ({_wygral::%{_u}%} ? 0) to {zg::saldo::%{_u}%}
+		zg_bilans({_u}, {_nick::%{_u}%}, ({_wygral::%{_u}%} ? 0) - {_postawil::%{_u}%})
+		if {-zg::gui::%{_u}%} is "ruletka":
+			close inventory of loop-value
+	delete {-ru::gracze::*}
+	delete {-ru::gotowi::*}
+
+	# kulka: 5 okrążeń, zwalnia i wpada do przegródki
+	set {_c} to {zg::loc::hala}
+	ru_holo("<gold><bold>RULETKA", "<white>Kulka w grze...")
+	zg_ozyw("hala")
+	set {_cel} to {_poz} * 360 / 37 + 1800
+	loop 75 times:
+		set {_t} to loop-number / 75
+		set {_kat} to {_cel} * (1 - (1 - {_t}) ^ 3)
+		set {_r} to 3.75
+		set {_y} to 2.5
+		if {_t} > 0.72:
+			set {_r} to 3.75 - ({_t} - 0.72) / 0.28 * 0.95
+			set {_y} to 2.5 - ({_t} - 0.72) / 0.28 * 0.18
+		set {_l} to zg_loc({_c}, cos({_kat}) * {_r}, {_y}, sin({_kat}) * {_r})
+		if {-ent::hala::kulka} is valid:
+			teleport {-ent::hala::kulka} to {_l}
+		if mod(loop-number, 3) is 0:
+			play sound "block.note_block.hat" with volume 0.7 and pitch 1.8 at {_l}
+		wait 2 ticks
+	set {_kol} to "<green>"
+	set {_kn} to "ZIELONE"
+	if {_n} > 0:
+		set {_kol} to "<white>"
+		set {_kn} to "CZARNE"
+		if {-ru::czerwone::%{_n}%} is true:
+			set {_kol} to "<red>"
+			set {_kn} to "CZERWONE"
+	add "%{_kol}%%{_n}%" to {-ru::historia::*}
+	if size of {-ru::historia::*} > 10:
+		set {-ru::historia::*} to last 10 elements of {-ru::historia::*}
+	ru_holo("%{_kol}%<bold>%{_n}% %{_kn}%", "<gray>Wypadło!")
+	play sound "block.note_block.bell" with volume 1 and pitch 1.2 at {_c}
+	draw 30 happy villager particles with offset vector(0.4, 0.4, 0.4) at {_l}
+	loop {_pl::*}:
+		set {_w} to {_wygral::%loop-index%} ? 0
+		set {_po} to {_postawil::%loop-index%}
+		if {_w} > 0:
+			send title "%{_kol}%<bold>%{_n}% %{_kn}%" with subtitle "<green>+%zg_kwota({_w})%" to loop-value for 3 seconds with fade in 3 ticks and fade out 10 ticks
+			zg_info(loop-value, "Wypadło %{_kol}%%{_n}%<gray>. Postawiono %zg_kwota({_po})%, wraca <green>%zg_kwota({_w})%<gray>.")
+			play sound "entity.player.levelup" with volume 0.8 and pitch 1.3 to loop-value
+		else:
+			send title "%{_kol}%<bold>%{_n}% %{_kn}%" with subtitle "<gray>Tym razem nic" to loop-value for 3 seconds with fade in 3 ticks and fade out 10 ticks
+			zg_info(loop-value, "Wypadło %{_kol}%%{_n}%<gray>. Przegrana: <red>%zg_kwota({_po})%<gray>.")
+	wait 4 seconds
+	set {-ru::faza} to "czeka"
+
+
+# ─────────────────────────────────────────────────────────────────────────
+#  AUTOMATY — trzy bębny, liczy się środkowy rząd
+# ─────────────────────────────────────────────────────────────────────────
+
+function gui_automat(p: player, nr: integer):
+	set {_u} to uuid of {_p}
+	set {_tyt} to "&0Automat"
+	if {_nr} > 0:
+		set {_tyt} to "&0Automat nr %{_nr}%"
+	set {_g} to a new chest inventory with 6 rows named "%{_tyt}%"
+	zg_tlo({_g}, 0, 53, red stained glass pane)
+	for {_r} in integers from 0 to 2:
+		for {_k} in integers from 0 to 2:
+			set slot 12 + {_r} * 9 + {_k} of {_g} to {-au::item::%random element of {-au::beben::*}%}
+	set {_s} to spectral arrow named "<yellow><bold>Linia wygranej"
+	set slot 20 of {_g} to {_s}
+	set slot 24 of {_g} to {_s}
+	au_pasek({_p}, {_g})
+	zg_otworz({_p}, {_g}, "automat%{_nr}%")
+
+function au_pasek(p: player, g: inventory):
+	set {_u} to uuid of {_p}
+	set {_k} to zg_wybor({_u})
+	for {_i} in integers from 1 to {-au::symbole}:
+		add "<white>%{-au::nazwa::%{_i}%}%<gray>: trzy x%{-au::x3::%{_i}%}%, dwa x%{-au::x2::%{_i}%}%" to {_l::*}
+	set slot 45 of {_g} to zg_ikona(book, "<white><bold>Tabela wygranych", {_l::*})
+	set slot 47 of {_g} to zg_ikona(orange stained glass pane, "<red><bold>Tańszy żeton", (""))
+	set slot 48 of {_g} to zg_ikona({-zg::zeton::item::%{_k}%}, "<yellow><bold>Stawka: %{-zg::zeton::nazwa::%{_k}%}%", ("<gray>Wartość: <green>%zg_kwota({-zg::zeton::wart::%{_k}%})%"))
+	set slot 49 of {_g} to zg_ikona(lime stained glass pane, "<green><bold>Droższy żeton", (""))
+	set slot 51 of {_g} to zg_ikona(lever, "<green><bold>ZAKRĘĆ", ("<gray>Pociągnij za wajchę."))
+	set slot 53 of {_g} to zg_ikona(gold nugget, "<yellow><bold>Portfel", ("<white>%zg_kwota(zg_saldo({_u}))%"))
+
+function au_klik(p: player, typ: text, s: integer, g: inventory):
+	set {_u} to uuid of {_p}
+	if {-au::kreci::%{_u}%} is set:
+		stop
+	if {_s} is 47:
+		zg_zmien_wybor({_u}, -1)
+		au_pasek({_p}, {_g})
+	if {_s} is 49:
+		zg_zmien_wybor({_u}, 1)
+		au_pasek({_p}, {_g})
+	if {_s} is 51:
+		replace all "automat" in {_typ} with ""
+		set {_nr} to {_typ} parsed as integer
+		au_krec({_p}, {_nr}, {_g})
+
+function au_wynik(a: integer, b: integer, c: integer) :: number:
+	if {_a} is {_b}:
+		if {_b} is {_c}:
+			return {-au::x3::%{_a}%}
+		return {-au::x2::%{_a}%}
+	if {_b} is {_c}:
+		return {-au::x2::%{_b}%}
+	if {_a} is {_c}:
+		return {-au::x2::%{_a}%}
+	return 0
+
+function au_krec(p: player, nr: integer, g: inventory):
+	set {_u} to uuid of {_p}
+	if {_nr} > 0:
+		if {-au::zajety::%{_nr}%} is set:
+			zg_blad({_p}, "Ten automat właśnie kręci dla kogoś innego.")
+			stop
+	set {_st} to {-zg::zeton::wart::%zg_wybor({_u})%}
+	if zg_saldo({_u}) < {_st}:
+		zg_blad({_p}, "Nie masz tyle w portfelu. Wpłać itemy: /kasyno wplac")
+		stop
+	set {-au::kreci::%{_u}%} to true
+	if {_nr} > 0:
+		set {-au::zajety::%{_nr}%} to true
+		zg_ozyw("hala")
+
+	# wynik jest znany od razu i od razu zapisany; animacja tylko go pokazuje
+	for {_k} in integers from 0 to 2:
+		set {_w::%{_k}%} to random element of {-au::beben::*}
+	set {_x} to au_wynik({_w::0}, {_w::1}, {_w::2})
+	set {_wyg} to round({_st} * {_x})
+	remove {_st} from {zg::saldo::%{_u}%}
+	add {_wyg} to {zg::saldo::%{_u}%}
+	zg_bilans({_u}, "%{_p}%", {_wyg} - {_st})
+
+	for {_r} in integers from 0 to 2:
+		for {_k} in integers from 0 to 2:
+			set {_b::%{_k}%::%{_r}%} to random element of {-au::beben::*}
+	set {_glos} to location of {_p}
+	loop 30 times:
+		set {_i} to loop-number
+		for {_k} in integers from 0 to 2:
+			set {_stop} to 14 + {_k} * 8
+			if {_i} <= {_stop}:
+				set {_b::%{_k}%::2} to {_b::%{_k}%::1}
+				set {_b::%{_k}%::1} to {_b::%{_k}%::0}
+				set {_b::%{_k}%::0} to random element of {-au::beben::*}
+				if {_i} is {_stop} - 1:
+					set {_b::%{_k}%::0} to {_w::%{_k}%}
+				for {_r} in integers from 0 to 2:
+					set {_it} to {-au::item::%{_b::%{_k}%::%{_r}%}%}
+					set slot 12 + {_r} * 9 + {_k} of {_g} to {_it}
+					if {-ent::hala::a%{_nr}%_%{_k}%_%{_r}%} is valid:
+						set item of {-ent::hala::a%{_nr}%_%{_k}%_%{_r}%} to {_it}
+				if {_i} is {_stop}:
+					play sound "block.note_block.basedrum" with volume 1 and pitch 1.2 + {_k} * 0.2 at {_glos}
+		if mod({_i}, 2) is 0:
+			play sound "block.note_block.hat" with volume 0.4 and pitch 1.2 at {_glos}
+		wait 2 ticks
+
+	if {_wyg} > {_st}:
+		play sound "entity.player.levelup" with volume 0.8 and pitch 1.4 at {_glos}
+		zg_info({_p}, "Automat: <white>%{-au::nazwa::%{_w::0}%}%, %{-au::nazwa::%{_w::1}%}%, %{-au::nazwa::%{_w::2}%}% <gray>daje <green>x%{_x}% = %zg_kwota({_wyg})%")
+		if {_x} >= 20:
+			send title "<gold><bold>TRZY RAZY %{-au::nazwa::%{_w::0}%}%" with subtitle "<green>+%zg_kwota({_wyg})%" to {_p} for 3 seconds
+			broadcast "{@p} <yellow>%{_p}% <gray>trafia na automacie x%{_x}% i zgarnia <green>%zg_kwota({_wyg})%<gray>!"
+			launch ball large firework colored yellow and orange at {_glos} with duration 1
+	else if {_wyg} > 0:
+		play sound "block.note_block.pling" with volume 0.7 and pitch 1.2 to {_p}
+		zg_info({_p}, "Automat: para symboli, stawka wraca (<white>%zg_kwota({_wyg})%<gray>).")
+	else:
+		play sound "block.note_block.bass" with volume 0.5 and pitch 0.8 to {_p}
+	delete {-au::kreci::%{_u}%}
+	delete {-au::zajety::%{_nr}%}
+	if {-zg::gui::%{_u}%} is "automat%{_nr}%":
+		au_pasek({_p}, {_g})
+
+
+# ─────────────────────────────────────────────────────────────────────────
+#  POKER — karty i układy
+#  karta 0–51: wartość = reszta z dzielenia przez 13 (0 = dwójka, 12 = as),
+#              kolor = 0 pik, 1 kier, 2 karo, 3 trefl
+# ─────────────────────────────────────────────────────────────────────────
+
+function pk_figura(r: integer) :: text:
+	set {_f::*} to "J", "Q", "K" and "A"
+	if {_r} > 10:
+		return {_f::%{_r} - 10%}
+	return "%{_r}%"
+
+# jasna wersja na czat, hologram i pasek akcji
+function pk_karta(c: integer) :: text:
+	set {_z::*} to "<white>♠", "<red>♥", "<aqua>♦" and "<green>♣"
+	set {_k} to {_z::%floor({_c} / 13) + 1%}
+	set {_znak} to last character of {_k}
+	replace all {_znak} in {_k} with ""
+	return "%{_k}%%pk_figura(mod({_c}, 13) + 2)%%{_znak}%"
+
+# ciemna wersja na białą kartę i tytuł okna
+function pk_druk(c: integer, sep: text) :: text:
+	set {_z::*} to "♠", "♥", "♦" and "♣"
+	set {_k::*} to "&0", "&4", "&1" and "&2"
+	set {_i} to floor({_c} / 13) + 1
+	return "%{_k::%{_i}%}%%pk_figura(mod({_c}, 13) + 2)%%{_sep}%%{_k::%{_i}%}%%{_z::%{_i}%}%"
+
+# przód karty: figura nad znakiem koloru
+function pk_awers(c: integer) :: text:
+	set {_x} to pk_druk({_c}, "|")
+	replace all "|" in {_x} with " %nl% "
+	return " %{_x}% "
+
+function pk_kod(k: integer, a: integer, b: integer, c: integer, d: integer, e: integer) :: integer:
+	return (((({_k} * 15 + {_a}) * 15 + {_b}) * 15 + {_c}) * 15 + {_d}) * 15 + {_e}
+
+# najlepsze 5 z podanych kart jako liczba — większa wygrywa
+function pk_ocen(k: integers) :: integer:
+	set {_kolor} to -1
+	for {_c} in {_k::*}:
+		set {_r} to mod({_c}, 13) + 2
+		set {_s} to floor({_c} / 13)
+		add 1 to {_lr::%{_r}%}
+		add 1 to {_ls::%{_s}%}
+		set {_jest::%{_s}%::%{_r}%} to true
+		if {_ls::%{_s}%} >= 5:
+			set {_kolor} to {_s}
+	set {_strit} to 0
+	set {_poker} to 0
+	for {_g} in integers from 5 to 14:
+		set {_ok} to true
+		set {_okk} to true
+		for {_i} in integers from 0 to 4:
+			set {_r} to {_g} - {_i}
+			if {_r} is 1:
+				set {_r} to 14
+			if {_lr::%{_r}%} is not set:
+				set {_ok} to false
+			if {_jest::%{_kolor}%::%{_r}%} is not set:
+				set {_okk} to false
+		if {_ok} is true:
+			set {_strit} to {_g}
+		if {_okk} is true:
+			set {_poker} to {_g}
+	if {_poker} > 0:
+		return pk_kod(8, {_poker}, 0, 0, 0, 0)
+
+	set {_kareta} to 0
+	set {_trojka} to 0
+	set {_p1} to 0
+	set {_p2} to 0
+	for {_i} in integers from 2 to 14:
+		set {_r} to 16 - {_i}
+		set {_n} to {_lr::%{_r}%} ? 0
+		if {_n} is 4:
+			if {_kareta} is 0:
+				set {_kareta} to {_r}
+		if {_n} is 3:
+			if {_trojka} is 0:
+				set {_trojka} to {_r}
+			else if {_p1} is 0:
+				set {_p1} to {_r}
+		if {_n} is 2:
+			if {_p1} is 0:
+				set {_p1} to {_r}
+			else if {_p2} is 0:
+				set {_p2} to {_r}
+
+	if {_kareta} > 0:
+		for {_i} in integers from 2 to 14:
+			if {_lr::%{_i}%} is set:
+				if {_i} is not {_kareta}:
+					set {_kk} to {_i}
+		return pk_kod(7, {_kareta}, {_kk}, 0, 0, 0)
+	if {_trojka} > 0:
+		if {_p1} > 0:
+			return pk_kod(6, {_trojka}, {_p1}, 0, 0, 0)
+	if {_kolor} >= 0:
+		for {_i} in integers from 2 to 14:
+			set {_r} to 16 - {_i}
+			if {_jest::%{_kolor}%::%{_r}%} is set:
+				add {_r} to {_w::*}
+		return pk_kod(5, {_w::1}, {_w::2}, {_w::3}, {_w::4}, {_w::5})
+	if {_strit} > 0:
+		return pk_kod(4, {_strit}, 0, 0, 0, 0)
+
+	# karty dopełniające
+	for {_i} in integers from 2 to 14:
+		set {_r} to 16 - {_i}
+		if {_lr::%{_r}%} is set:
+			if {_r} is not {_trojka}, {_p1} or {_p2}:
+				add {_r} to {_w::*}
+	if {_trojka} > 0:
+		return pk_kod(3, {_trojka}, {_w::1}, {_w::2}, 0, 0)
+	if {_p2} > 0:
+		# trzecia para też może być dopełnieniem
+		for {_i} in integers from 2 to 14:
+			if {_lr::%{_i}%} is set:
+				if {_i} is not {_p1} or {_p2}:
+					set {_kk} to {_i}
+		return pk_kod(2, {_p1}, {_p2}, {_kk}, 0, 0)
+	if {_p1} > 0:
+		return pk_kod(1, {_p1}, {_w::1}, {_w::2}, {_w::3}, 0)
+	return pk_kod(0, {_w::1}, {_w::2}, {_w::3}, {_w::4}, {_w::5})
+
+function pk_uklad(w: integer) :: text:
+	set {_m::*} to "", "dwójki", "trójki", "czwórki", "piątki", "szóstki", "siódemki", "ósemki", "dziewiątki", "dziesiątki", "walety", "damy", "króle" and "asy"
+	set {_k} to floor({_w} / 759375)
+	set {_a} to mod(floor({_w} / 50625), 15)
+	set {_b} to mod(floor({_w} / 3375), 15)
+	if {_k} is 8:
+		if {_a} is 14:
+			return "Poker królewski"
+		return "Poker do %pk_figura({_a})%"
+	if {_k} is 7:
+		return "Kareta (%{_m::%{_a}%}%)"
+	if {_k} is 6:
+		return "Ful (%{_m::%{_a}%}% i %{_m::%{_b}%}%)"
+	if {_k} is 5:
+		return "Kolor do %pk_figura({_a})%"
+	if {_k} is 4:
+		return "Strit do %pk_figura({_a})%"
+	if {_k} is 3:
+		return "Trójka (%{_m::%{_a}%}%)"
+	if {_k} is 2:
+		return "Dwie pary (%{_m::%{_a}%}% i %{_m::%{_b}%}%)"
+	if {_k} is 1:
+		return "Para (%{_m::%{_a}%}%)"
+	return "Wysoka karta %pk_figura({_a})%"
+
+
+# ─────────────────────────────────────────────────────────────────────────
+#  POKER — stół: siadanie i wstawanie
+# ─────────────────────────────────────────────────────────────────────────
+
+function pk_zajete(t: integer) :: integer:
+	set {_n} to 0
+	for {_s} in integers from 1 to 6:
+		if {-pk::%{_t}%::nick::%{_s}%} is set:
+			add 1 to {_n}
+	return {_n}
+
+function gui_stoly(p: player):
+	if {-pk::stol::%uuid of {_p}%} is set:
+		gui_poker({_p})
+		stop
+	set {_g} to a new chest inventory with 3 rows named "&0Poker: wybierz stół"
+	zg_tlo({_g}, 0, 26, black stained glass pane)
+	set {_ik::*} to moss block, lapis block and gold block
+	for {_t} in integers from 1 to 3:
+		set {_l::1} to "<gray>Ciemne: <white>%zg_kwota({-pk::%{_t}%::sb})% / %zg_kwota({-pk::%{_t}%::bb})%"
+		set {_l::2} to "<gray>Wejście: <white>%zg_kwota({-pk::%{_t}%::min})% – %zg_kwota({-pk::%{_t}%::max})%"
+		set {_l::3} to "<gray>Przy stole: <white>%pk_zajete({_t})%/6"
+		set {_l::4} to ""
+		set {_l::5} to "<yellow>Lewy: usiądź za %zg_kwota({-pk::%{_t}%::min})%"
+		set {_l::6} to "<yellow>Prawy: usiądź za %zg_kwota({-pk::%{_t}%::max})%"
+		set slot 9 + {_t} * 2 of {_g} to zg_ikona({_ik::%{_t}%}, "<green><bold>Stół %{_t}%: %{-pk::%{_t}%::nazwa}%", {_l::*})
+	set slot 22 of {_g} to zg_ikona(arrow, "<white><bold>Wróć", ("<gray>Portfel: %zg_kwota(zg_saldo(uuid of {_p}))%"))
+	zg_otworz({_p}, {_g}, "stoly")
+
+function pk_dolacz(p: player, t: integer, ile: number):
+	set {_u} to uuid of {_p}
+	if {zg::loc::stol%{_t}%} is not set:
+		zg_blad({_p}, "Kasyno nie jest jeszcze zbudowane. Administrator: /kasynoadmin buduj")
+		stop
+	if {-pk::stol::%{_u}%} is set:
+		zg_blad({_p}, "Już siedzisz przy stole. Wstań: /poker wyjdz")
+		stop
+	set {_ile} to min({_ile}, zg_saldo({_u}))
+	if {_ile} < {-pk::%{_t}%::min}:
+		zg_blad({_p}, "Do tego stołu trzeba mieć %zg_kwota({-pk::%{_t}%::min})%, a masz %zg_kwota(zg_saldo({_u}))%. Wpłać itemy: /kasyno wplac")
+		stop
+	set {_s} to pk_wolne({_t})
+	if {_s} is 0:
+		zg_blad({_p}, "Ten stół jest pełny.")
+		stop
+	if zg_w_kasynie(location of {_p}) is false:
+		set {zg::powrot::%{_u}%} to location of {_p}
+	remove {_ile} from {zg::saldo::%{_u}%}
+	set {zg::stack::%{_u}%} to {_ile}
+	set {-pk::stol::%{_u}%} to {_t}
+	set {-pk::miejsce::%{_u}%} to {_s}
+	set {-pk::%{_t}%::gracz::%{_s}%} to {_p}
+	set {-pk::%{_t}%::nick::%{_s}%} to "%{_p}%"
+	set {-pk::%{_t}%::stack::%{_s}%} to {_ile}
+	set {-pk::%{_t}%::stan::%{_s}%} to "czeka"
+	delete {-pk::%{_t}%::zwolnij::%{_s}%}
+	set {_l} to zg_loc({zg::loc::stol%{_t}%}, {-pk::x::%{_s}%}, 1.75, {-pk::z::%{_s}%}, {-pk::obrot::%{_s}%} + 180)
+	make {_p} dismount
+	teleport {_p} to {_l}
+	wait 3 ticks
+	if {-pk::miejsce::%{_u}%} is not {_s}:
+		stop
+	pk_posadz({_p}, {_t}, {_s})
+	zg_ozyw_za_chwile("stol%{_t}%")
+	if {-pk::%{_t}%::pasek} is not set:
+		set {-pk::%{_t}%::pasek} to a yellow boss bar titled "<yellow>Czekamy na graczy"
+	add {_p} to viewers of {-pk::%{_t}%::pasek}
+	send title "<green><bold>%{-pk::%{_t}%::nazwa}%" with subtitle "<gray>Ciemne %zg_kwota({-pk::%{_t}%::sb})% / %zg_kwota({-pk::%{_t}%::bb})%" to {_p} for 2 seconds with fade in 5 ticks and fade out 10 ticks
+	pk_powiedz({_t}, "<yellow>%{_p}% <gray>siada do stołu z <green>%zg_kwota({_ile})%<gray>.")
+	zg_info({_p}, "Shift otwiera panel gracza. Zaproś znajomego: <yellow>/poker zapros <nick>")
+	if pk_zajete({_t}) is 1:
+		zg_info({_p}, "Czekasz na przeciwnika. Gra ruszy, gdy usiądzie druga osoba.")
+		pk_ogloszenie({_t}, {_p})
+
+# zaprasza cały serwer do pustego stołu, najwyżej raz na minutę na stół
+function pk_ogloszenie(t: integer, p: player):
+	if {-pk::%{_t}%::ogloszono} is set:
+		if difference between {-pk::%{_t}%::ogloszono} and now < 1 minute:
+			stop
+	set {-pk::%{_t}%::ogloszono} to now
+	for {_kto} in all players:
+		if {_kto} is not {_p}:
+			if {-pk::stol::%uuid of {_kto}%} is not set:
+				send formatted "{@p} <yellow>%{_p}% <gray>czeka na przeciwnika w pokerze: <white>%{-pk::%{_t}%::nazwa}% <gray>(wejście od %zg_kwota({-pk::%{_t}%::min})%) <click:run_command:'/poker dolacz %{_t}%'><hover:show_text:'Teleport do stołu'><green><bold>[DOŁĄCZ]</bold></hover></click>" to {_kto}
+
+function pk_wolne(t: integer) :: integer:
+	# kolejność miejsc tak, by dwie osoby siedziały naprzeciwko siebie
+	for {_s} in 1, 4, 3, 6, 2 and 5:
+		if {-pk::%{_t}%::nick::%{_s}%} is not set:
+			return {_s}
+	return 0
+
+function pk_posadz(p: player, t: integer, s: integer):
+	if {-pk::%{_t}%::krzeslo::%{_s}%} is valid:
+		make {_p} ride {-pk::%{_t}%::krzeslo::%{_s}%}
+		stop
+	set {_l} to zg_loc({zg::loc::stol%{_t}%}, {-pk::x::%{_s}%}, 1.75, {-pk::z::%{_s}%}, {-pk::obrot::%{_s}%} + 180)
+	spawn an item display at {_l}:
+		make event-entity not persistent
+		add "zg" to scoreboard tags of event-entity
+		set {-pk::%{_t}%::krzeslo::%{_s}%} to event-entity
+	make {_p} ride {-pk::%{_t}%::krzeslo::%{_s}%}
+
+function pk_wstan(p: player, powrot: boolean):
+	set {_u} to uuid of {_p}
+	set {_t} to {-pk::stol::%{_u}%}
+	if {_t} is not set:
+		zg_blad({_p}, "Nie siedzisz przy żadnym stole.")
+		stop
+	set {_s} to {-pk::miejsce::%{_u}%}
+	set {_stan} to {-pk::%{_t}%::stan::%{_s}%}
+	delete {-pk::stol::%{_u}%}
+	delete {-pk::miejsce::%{_u}%}
+	remove {_p} from viewers of {-pk::%{_t}%::pasek}
+	delete entity within {-pk::%{_t}%::krzeslo::%{_s}%}
+	delete {-pk::%{_t}%::krzeslo::%{_s}%}
+	delete {-pk::%{_t}%::gracz::%{_s}%}
+	set {-pk::%{_t}%::zwolnij::%{_s}%} to {_u}
+	if {_stan} is "allin":
+		# wszystko już w puli: miejsce gra do końca, wygrana trafi do portfela
+		zg_info({_p}, "Byłeś all-in, więc rozdanie dograsz zaocznie. Wygrana trafi do portfela.")
+	else:
+		set {_oddaj} to {-pk::%{_t}%::stack::%{_s}%} ? 0
+		add {_oddaj} to {zg::saldo::%{_u}%}
+		delete {zg::stack::%{_u}%}
+		set {-pk::%{_t}%::stack::%{_s}%} to 0
+		zg_info({_p}, "Wstajesz od stołu, do portfela wraca <green>%zg_kwota({_oddaj})%<gray>.")
+		if {_stan} is "gra":
+			zg_bilans({_u}, "%{_p}%", 0 - ({-pk::%{_t}%::wlozone::%{_s}%} ? 0))
+			set {-pk::%{_t}%::stan::%{_s}%} to "pas"
+			pk_powiedz({_t}, "<yellow>%{_p}% <gray>pasuje i wstaje od stołu.")
+		else:
+			pk_powiedz({_t}, "<yellow>%{_p}% <gray>wstaje od stołu.")
+	if {_powrot} is true:
+		zg_wyjdz({_p})
+	if {-pk::%{_t}%::faza} is "czeka":
+		pk_zwolnij({_t})
+	else if {_stan} is "gra":
+		if {-pk::%{_t}%::tura} is {_s}:
+			pk_dalej({_t}, {_s})
+		else if pk_ilu({_t}, true) is 1:
+			if {-pk::%{_t}%::tura} > 0:
+				pk_dalej({_t}, {_s})
+	pk_holo({_t})
+
+# usuwa z listy miejsc graczy, którzy wstali; boty bez ludzi też odchodzą
+function pk_zwolnij(t: integer):
+	set {_ludzie} to 0
+	for {_s} in integers from 1 to 6:
+		if {-pk::%{_t}%::zwolnij::%{_s}%} is set:
+			set {_u} to {-pk::%{_t}%::zwolnij::%{_s}%}
+			set {_st} to {-pk::%{_t}%::stack::%{_s}%} ? 0
+			if {_st} > 0:
+				add {_st} to {zg::saldo::%{_u}%}
+			if {-pk::stol::%{_u}%} is not set:
+				delete {zg::stack::%{_u}%}
+			pk_usun_miejsce({_t}, {_s})
+		if {-pk::%{_t}%::gracz::%{_s}%} is set:
+			add 1 to {_ludzie}
+	if {_ludzie} is 0:
+		for {_s} in integers from 1 to 6:
+			if {-pk::%{_t}%::bot::%{_s}%} is set:
+				pk_usun_miejsce({_t}, {_s})
+
+function pk_usun_miejsce(t: integer, s: integer):
+	delete entity within {-pk::%{_t}%::postac::%{_s}%}
+	for {_k} in "zwolnij", "nick", "stack", "stan", "gracz", "bot", "postac", "bet", "wlozone" and "ruszyl":
+		delete {-pk::%{_t}%::%{_k}%::%{_s}%}
+
+function pk_powiedz(t: integer, m: text):
+	for {_s} in integers from 1 to 6:
+		if {-pk::%{_t}%::gracz::%{_s}%} is set:
+			send "<dark_green>♠ <reset>%{_m}%" to {-pk::%{_t}%::gracz::%{_s}%}
+
+function pk_dzwiek(t: integer, d: text, w: number):
+	play sound {_d} with volume 0.8 and pitch {_w} at zg_loc({zg::loc::stol%{_t}%}, 0, 2, 0)
+
+function pk_bot_dodaj(t: integer) :: boolean:
+	set {_s} to pk_wolne({_t})
+	if {_s} is 0:
+		return false
+	for {_n} in shuffled {-zg::boty::*}:
+		set {_wolny} to true
+		for {_i} in integers from 1 to 6:
+			if {-pk::%{_t}%::nick::%{_i}%} is {_n}:
+				set {_wolny} to false
+		if {_wolny} is true:
+			set {_imie} to {_n}
+	set {-pk::%{_t}%::bot::%{_s}%} to true
+	set {-pk::%{_t}%::nick::%{_s}%} to {_imie}
+	set {-pk::%{_t}%::stack::%{_s}%} to {-pk::%{_t}%::bb} * 100
+	set {-pk::%{_t}%::stan::%{_s}%} to "czeka"
+	spawn a villager at zg_loc({zg::loc::stol%{_t}%}, {-pk::x::%{_s}%}, 1.5, {-pk::z::%{_s}%}, {-pk::obrot::%{_s}%} + 180):
+		make event-entity not persistent
+		set ai of event-entity to false
+		silence event-entity
+		make event-entity invulnerable
+		add "zg" to scoreboard tags of event-entity
+		set {-pk::%{_t}%::postac::%{_s}%} to event-entity
+	pk_powiedz({_t}, "<yellow>%{_imie}% <gray>(bot) dosiada się do stołu.")
+	pk_holo({_t})
+	return true
+
+
+# ─────────────────────────────────────────────────────────────────────────
+#  POKER — przebieg rozdania
+# ─────────────────────────────────────────────────────────────────────────
+
+# ilu graczy walczy o pulę; z_allin = czy liczyć też graczy all-in
+function pk_ilu(t: integer, z_allin: boolean) :: integer:
+	set {_n} to 0
+	for {_s} in integers from 1 to 6:
+		if {-pk::%{_t}%::stan::%{_s}%} is "gra":
+			add 1 to {_n}
+		else if {_z_allin} is true:
+			if {-pk::%{_t}%::stan::%{_s}%} is "allin":
+				add 1 to {_n}
+	return {_n}
+
+function pk_nastepny(t: integer, od: integer) :: integer:
+	for {_i} in integers from 1 to 6:
+		set {_s} to mod({_od} - 1 + {_i}, 6) + 1
+		if {-pk::%{_t}%::stan::%{_s}%} is "gra":
+			return {_s}
+	return 0
+
+function pk_pula(t: integer) :: number:
+	set {_n} to 0
+	for {_s} in integers from 1 to 6:
+		add ({-pk::%{_t}%::wlozone::%{_s}%} ? 0) to {_n}
+	return {_n}
+
+function pk_wloz(t: integer, s: integer, n: number):
+	set {_n} to min({_n}, {-pk::%{_t}%::stack::%{_s}%})
+	remove {_n} from {-pk::%{_t}%::stack::%{_s}%}
+	add {_n} to {-pk::%{_t}%::bet::%{_s}%}
+	add {_n} to {-pk::%{_t}%::wlozone::%{_s}%}
+	if {-pk::%{_t}%::stack::%{_s}%} is 0:
+		set {-pk::%{_t}%::stan::%{_s}%} to "allin"
+
+function pk_start(t: integer):
+	pk_zwolnij({_t})
+	delete {-pk::%{_t}%::wspolne::*}
+	delete {-pk::%{_t}%::karta::*}
+	set {_ile} to 0
+	for {_s} in integers from 1 to 6:
+		set {-pk::%{_t}%::bet::%{_s}%} to 0
+		set {-pk::%{_t}%::wlozone::%{_s}%} to 0
+		delete {-pk::%{_t}%::ruszyl::%{_s}%}
+		delete {-pk::%{_t}%::stan::%{_s}%}
+		if {-pk::%{_t}%::nick::%{_s}%} is set:
+			set {-pk::%{_t}%::stan::%{_s}%} to "gra"
+			add 1 to {_ile}
+	if {_ile} < 2:
+		set {-pk::%{_t}%::faza} to "czeka"
+		stop
+	add 1 to {-pk::%{_t}%::reka}
+	set {_reka} to {-pk::%{_t}%::reka}
+	set {-pk::%{_t}%::faza} to "rozdanie"
+	set {-pk::%{_t}%::tura} to 0
+	set {_d} to pk_nastepny({_t}, {-pk::%{_t}%::dealer} ? 6)
+	set {-pk::%{_t}%::dealer} to {_d}
+	if {_ile} is 2:
+		set {_sb} to {_d}
+	else:
+		set {_sb} to pk_nastepny({_t}, {_d})
+	set {_bb} to pk_nastepny({_t}, {_sb})
+	pk_wloz({_t}, {_sb}, {-pk::%{_t}%::sb})
+	pk_wloz({_t}, {_bb}, {-pk::%{_t}%::bb})
+	set {-pk::%{_t}%::stawka} to {-pk::%{_t}%::bb}
+	set {-pk::%{_t}%::przebicie} to {-pk::%{_t}%::bb}
+	pk_powiedz({_t}, "<dark_gray>───── <gray>Rozdanie nr %{_reka}% <dark_gray>─────")
+	pk_powiedz({_t}, "<gray>Ciemne: <white>%{-pk::%{_t}%::nick::%{_sb}%}% %zg_kwota({-pk::%{_t}%::sb})%<gray>, <white>%{-pk::%{_t}%::nick::%{_bb}%}% %zg_kwota({-pk::%{_t}%::bb})%")
+
+	# tasowanie i rozdanie po jednej karcie w dwóch kółkach
+	set {_talia::*} to shuffled integers between 0 and 51
+	set {_nr} to 0
+	for {_kolko} in integers from 1 to 2:
+		for {_i} in integers from 1 to 6:
+			set {_s} to mod({_d} - 1 + {_i}, 6) + 1
+			if {-pk::%{_t}%::nick::%{_s}%} is set:
+				add 1 to {_nr}
+				set {-pk::%{_t}%::karta::%{_s}%-%{_kolko}%} to {_talia::%{_nr}%}
+	for {_i} in integers from 1 to 5:
+		set {-pk::%{_t}%::dobor::%{_i}%} to {_talia::%{_nr} + {_i}%}
+	pk_holo({_t})
+	for {_kolko} in integers from 1 to 2:
+		for {_i} in integers from 1 to 6:
+			set {_s} to mod({_d} - 1 + {_i}, 6) + 1
+			if {-pk::%{_t}%::karta::%{_s}%-%{_kolko}%} is set:
+				pk_rozdaj_karte({_t}, {_s}, {_kolko})
+				wait 3 ticks
+	wait 10 ticks
+	if {-pk::%{_t}%::reka} is not {_reka}:
+		stop
+	set {-pk::%{_t}%::faza} to "preflop"
+	pk_dalej({_t}, {_bb})
+
+# szuka gracza, który musi jeszcze zagrać; jeśli nikogo nie ma, kończy licytację
+function pk_dalej(t: integer, od: integer):
+	set {-pk::%{_t}%::tura} to 0
+	if pk_ilu({_t}, true) <= 1:
+		pk_bez_pokazu({_t})
+		stop
+	set {_graja} to pk_ilu({_t}, false)
+	for {_i} in integers from 1 to 6:
+		set {_s} to mod({_od} - 1 + {_i}, 6) + 1
+		if {-pk::%{_t}%::stan::%{_s}%} is "gra":
+			if {-pk::%{_t}%::bet::%{_s}%} < {-pk::%{_t}%::stawka}:
+				pk_tura({_t}, {_s})
+				stop
+			if {_graja} > 1:
+				if {-pk::%{_t}%::ruszyl::%{_s}%} is not set:
+					pk_tura({_t}, {_s})
+					stop
+	pk_ulica({_t})
+
+function pk_tura(t: integer, s: integer):
+	set {-pk::%{_t}%::tura} to {_s}
+	set {-pk::%{_t}%::czas} to {@czas-ruchu}
+	pk_holo({_t})
+	if {-pk::%{_t}%::bot::%{_s}%} is set:
+		pk_bot({_t}, {_s})
+		stop
+	set {_p} to {-pk::%{_t}%::gracz::%{_s}%}
+	set {_dop} to {-pk::%{_t}%::stawka} - {-pk::%{_t}%::bet::%{_s}%}
+	play sound "block.note_block.pling" with volume 1 and pitch 1.6 to {_p}
+	set {_spr} to "<click:run_command:'/poker czekaj'><hover:show_text:'Bez dokładania'><yellow><bold>[CZEKAM]</bold></hover></click>"
+	if {_dop} > 0:
+		set {_spr} to "<click:run_command:'/poker sprawdz'><hover:show_text:'Dołóż i graj dalej'><yellow><bold>[SPRAWDZAM %zg_kwota({_dop})%]</bold></hover></click>"
+	send formatted "<dark_green>♠ <white>Twój ruch! <reset><click:run_command:'/poker pas'><hover:show_text:'Oddaj karty'><red><bold>[PAS]</bold></hover></click> %{_spr}% <click:suggest_command:'/poker podbij '><hover:show_text:'Wpisz kwotę, np. 5zł'><green><bold>[PODBIJAM]</bold></hover></click> <click:run_command:'/poker allin'><hover:show_text:'Wszystko na stół'><gold><bold>[ALL-IN]</bold></hover></click>" to {_p}
+	gui_poker({_p})
+
+function pk_akcja(t: integer, s: integer, co: text, ile: number):
+	if {-pk::%{_t}%::tura} is not {_s}:
+		stop
+	set {_nick} to {-pk::%{_t}%::nick::%{_s}%}
+	set {_st} to {-pk::%{_t}%::stawka}
+	set {_bet} to {-pk::%{_t}%::bet::%{_s}%}
+	set {_stack} to {-pk::%{_t}%::stack::%{_s}%}
+	set {_p} to {-pk::%{_t}%::gracz::%{_s}%}
+
+	if {_co} is "czekaj" or "sprawdz":
+		if {_st} > {_bet}:
+			set {_co} to "sprawdz"
+		else:
+			set {_co} to "czekaj"
+	if {_co} is "allin":
+		set {_co} to "podbij"
+		set {_ile} to {_bet} + {_stack}
+		if {_ile} <= {_st}:
+			set {_co} to "sprawdz"
+
+	if {_co} is "pas":
+		set {-pk::%{_t}%::stan::%{_s}%} to "pas"
+		pk_powiedz({_t}, "<yellow>%{_nick}% <gray>pasuje.")
+		pk_dzwiek({_t}, "item.book.page_turn", 0.8)
+		pk_schowaj_karty({_t}, {_s})
+	else if {_co} is "czekaj":
+		pk_powiedz({_t}, "<yellow>%{_nick}% <gray>czeka.")
+		pk_dzwiek({_t}, "block.wood.hit", 1.4)
+	else if {_co} is "sprawdz":
+		pk_wloz({_t}, {_s}, {_st} - {_bet})
+		if {-pk::%{_t}%::stan::%{_s}%} is "allin":
+			pk_powiedz({_t}, "<yellow>%{_nick}% <gray>sprawdza <gold>all-in <gray>za <white>%zg_kwota({-pk::%{_t}%::bet::%{_s}%})%<gray>.")
+		else:
+			pk_powiedz({_t}, "<yellow>%{_nick}% <gray>sprawdza <white>%zg_kwota({_st})%<gray>.")
+		pk_dzwiek({_t}, "block.chain.place", 1.4)
+	else if {_co} is "podbij":
+		# kwota = do ilu podbijasz łącznie na tej ulicy
+		set {_ile} to min({_ile}, {_bet} + {_stack})
+		set {_minimum} to {_st} + {-pk::%{_t}%::przebicie}
+		if {_ile} < {_minimum}:
+			if {_ile} < {_bet} + {_stack}:
+				if {_p} is set:
+					zg_blad({_p}, "Najmniejsze podbicie to do %zg_kwota({_minimum})%.")
+				stop
+		if {_ile} <= {_st}:
+			if {_p} is set:
+				zg_blad({_p}, "Nie stać Cię na podbicie. Sprawdź albo spasuj.")
+			stop
+		if {_ile} - {_st} > {-pk::%{_t}%::przebicie}:
+			set {-pk::%{_t}%::przebicie} to {_ile} - {_st}
+		pk_wloz({_t}, {_s}, {_ile} - {_bet})
+		set {-pk::%{_t}%::stawka} to {_ile}
+		for {_i} in integers from 1 to 6:
+			delete {-pk::%{_t}%::ruszyl::%{_i}%}
+		if {-pk::%{_t}%::stan::%{_s}%} is "allin":
+			pk_powiedz({_t}, "<yellow>%{_nick}% <gold><bold>ALL-IN</bold> <white>%zg_kwota({_ile})%<gray>!")
+			pk_dzwiek({_t}, "block.anvil.land", 1.4)
+		else:
+			pk_powiedz({_t}, "<yellow>%{_nick}% <gray>podbija do <green>%zg_kwota({_ile})%<gray>.")
+			pk_dzwiek({_t}, "block.chain.place", 1)
+	else:
+		stop
+	set {-pk::%{_t}%::ruszyl::%{_s}%} to true
+	if {_p} is set:
+		if {-zg::gui::%uuid of {_p}%} is "poker":
+			close inventory of {_p}
+	pk_dalej({_t}, {_s})
+
+# koniec licytacji: kolejne karty albo wykładanie
+function pk_ulica(t: integer):
+	set {_reka} to {-pk::%{_t}%::reka}
+	set {-pk::%{_t}%::tura} to 0
+	for {_s} in integers from 1 to 6:
+		set {-pk::%{_t}%::bet::%{_s}%} to 0
+		delete {-pk::%{_t}%::ruszyl::%{_s}%}
+	set {-pk::%{_t}%::stawka} to 0
+	set {-pk::%{_t}%::przebicie} to {-pk::%{_t}%::bb}
+	pk_chipy({_t})
+	set {_f} to {-pk::%{_t}%::faza}
+	if {_f} is "river":
+		pk_wykladanie({_t})
+		stop
+	set {_od} to 1
+	set {_do} to 3
+	set {-pk::%{_t}%::faza} to "flop"
+	if {_f} is "flop":
+		set {_od} to 4
+		set {_do} to 4
+		set {-pk::%{_t}%::faza} to "turn"
+	if {_f} is "turn":
+		set {_od} to 5
+		set {_do} to 5
+		set {-pk::%{_t}%::faza} to "river"
+	pk_holo({_t})
+	wait 15 ticks
+	for {_i} in integers from {_od} to {_do}:
+		if {-pk::%{_t}%::reka} is not {_reka}:
+			stop
+		set {-pk::%{_t}%::wspolne::%{_i}%} to {-pk::%{_t}%::dobor::%{_i}%}
+		pk_wspolna_karta({_t}, {_i})
+		pk_holo({_t})
+		wait 8 ticks
+	pk_powiedz({_t}, "<gray>Na stole: %pk_stol_txt({_t})%  <gray>Pula: <green>%zg_kwota(pk_pula({_t}))%")
+	if pk_ilu({_t}, false) <= 1:
+		# wszyscy (poza najwyżej jednym) all-in: odkrywamy resztę kart bez licytacji
+		wait 30 ticks
+		if {-pk::%{_t}%::reka} is {_reka}:
+			pk_ulica({_t})
+		stop
+	if {-pk::%{_t}%::reka} is {_reka}:
+		pk_dalej({_t}, {-pk::%{_t}%::dealer})
+
+function pk_stol_txt(t: integer) :: text:
+	set {_x} to ""
+	for {_i} in integers from 1 to 5:
+		if {-pk::%{_t}%::wspolne::%{_i}%} is set:
+			set {_x} to "%{_x}%%pk_karta({-pk::%{_t}%::wspolne::%{_i}%})%  "
+	return {_x}
+
+# wszyscy inni spasowali
+function pk_bez_pokazu(t: integer):
+	set {_pula} to pk_pula({_t})
+	for {_s} in integers from 1 to 6:
+		if {-pk::%{_t}%::stan::%{_s}%} is "gra" or "allin":
+			set {_w} to {_s}
+	add {_pula} to {-pk::%{_t}%::stack::%{_w}%}
+	set {-pk::%{_t}%::ostatnio} to "<yellow>%{-pk::%{_t}%::nick::%{_w}%}% <gray>zgarnia <green>%zg_kwota({_pula})%"
+	pk_powiedz({_t}, "%{-pk::%{_t}%::ostatnio}% <gray>bez pokazywania kart.")
+	set {_wyg::%{_w}%} to {_pula}
+	pk_zakoncz({_t}, {_wyg::*}, {_w}, 60)
+
+# porównanie kart, pule boczne i podział wygranej
+function pk_wykladanie(t: integer):
+	set {-pk::%{_t}%::faza} to "wykladanie"
+	for {_s} in integers from 1 to 6:
+		set {_in::%{_s}%} to {-pk::%{_t}%::wlozone::%{_s}%} ? 0
+		if {-pk::%{_t}%::stan::%{_s}%} is "gra" or "allin":
+			set {_k::*} to {-pk::%{_t}%::wspolne::*}
+			add {-pk::%{_t}%::karta::%{_s}%-1} and {-pk::%{_t}%::karta::%{_s}%-2} to {_k::*}
+			set {_sila::%{_s}%} to pk_ocen({_k::*})
+			pk_odkryj({_t}, {_s})
+			pk_powiedz({_t}, "<yellow>%{-pk::%{_t}%::nick::%{_s}%}%<gray>: %pk_karta({-pk::%{_t}%::karta::%{_s}%-1})% %pk_karta({-pk::%{_t}%::karta::%{_s}%-2})% <dark_gray>· <white>%pk_uklad({_sila::%{_s}%})%")
+
+	# pule: warstwa po warstwie, od najmniejszego wkładu
+	set {_n} to 0
+	set {_petla} to true
+	while {_petla} is true:
+		set {_min} to 0
+		for {_s} in integers from 1 to 6:
+			if {_in::%{_s}%} > 0:
+				if {_min} is 0:
+					set {_min} to {_in::%{_s}%}
+				set {_min} to min({_min}, {_in::%{_s}%})
+		if {_min} is 0:
+			set {_petla} to false
+		else:
+			set {_warstwa} to 0
+			set {_upr} to ""
+			for {_s} in integers from 1 to 6:
+				if {_in::%{_s}%} > 0:
+					remove {_min} from {_in::%{_s}%}
+					add {_min} to {_warstwa}
+					if {_sila::%{_s}%} is set:
+						set {_upr} to "%{_upr}%%{_s}%"
+			if {_upr} is "" or {_upr::%{_n}%}:
+				add {_warstwa} to {_pula::%{_n}%}
+			else:
+				add 1 to {_n}
+				set {_pula::%{_n}%} to {_warstwa}
+				set {_upr::%{_n}%} to {_upr}
+
+	for {_i} in integers from 1 to {_n}:
+		set {_best} to 0
+		delete {_zw::*}
+		# kolejność od rozdającego: niepodzielny grosz dostaje pierwszy
+		for {_j} in integers from 1 to 6:
+			set {_s} to mod({-pk::%{_t}%::dealer} - 1 + {_j}, 6) + 1
+			if {_upr::%{_i}%} contains "%{_s}%":
+				if {_sila::%{_s}%} > {_best}:
+					set {_best} to {_sila::%{_s}%}
+					delete {_zw::*}
+				if {_sila::%{_s}%} is {_best}:
+					add {_s} to {_zw::*}
+		set {_czesc} to floor({_pula::%{_i}%} / size of {_zw::*})
+		set {_reszta} to mod({_pula::%{_i}%}, size of {_zw::*})
+		for {_z} in {_zw::*}:
+			set {_d} to {_czesc}
+			if {_reszta} > 0:
+				remove 1 from {_reszta}
+				add 1 to {_d}
+			add {_d} to {_wyg::%{_z}%}
+			add {_d} to {-pk::%{_t}%::stack::%{_z}%}
+
+	set {_naj} to 0
+	for {_s} in integers from 1 to 6:
+		if {_wyg::%{_s}%} is set:
+			set {_nz} to {_wyg::%{_s}%} - {-pk::%{_t}%::wlozone::%{_s}%}
+			if {_nz} >= 0:
+				set {_tx} to "<yellow>%{-pk::%{_t}%::nick::%{_s}%}% <gray>zgarnia <green>%zg_kwota({_wyg::%{_s}%})%"
+				pk_powiedz({_t}, "%{_tx}% <dark_gray>· <white>%pk_uklad({_sila::%{_s}%})%")
+				if {_wyg::%{_s}%} > {_naj}:
+					set {_naj} to {_wyg::%{_s}%}
+					set {_zwyciezca} to {_s}
+					set {-pk::%{_t}%::ostatnio} to "%{_tx}%%nl%<white>%pk_uklad({_sila::%{_s}%})%"
+			else:
+				pk_powiedz({_t}, "<yellow>%{-pk::%{_t}%::nick::%{_s}%}% <gray>odzyskuje <white>%zg_kwota({_wyg::%{_s}%})% <gray>z puli bocznej.")
+	pk_zakoncz({_t}, {_wyg::*}, {_zwyciezca}, 130)
+
+function pk_zakoncz(t: integer, wyg: numbers, w: integer, ile: integer):
+	set {-pk::%{_t}%::faza} to "koniec"
+	set {-pk::%{_t}%::tura} to 0
+	set {_reka} to {-pk::%{_t}%::reka}
+	# od tej chwili wyniki są bezpieczne, nawet gdyby serwer padł
+	for {_s} in integers from 1 to 6:
+		if {-pk::%{_t}%::gracz::%{_s}%} is set:
+			set {_u} to uuid of {-pk::%{_t}%::gracz::%{_s}%}
+			set {zg::stack::%{_u}%} to {-pk::%{_t}%::stack::%{_s}%}
+			if {-pk::%{_t}%::stan::%{_s}%} is "gra", "allin" or "pas":
+				zg_bilans({_u}, {-pk::%{_t}%::nick::%{_s}%}, {-pk::%{_t}%::stack::%{_s}%} - ({-pk::%{_t}%::przed::%{_s}%} ? {-pk::%{_t}%::stack::%{_s}%}))
+	pk_holo({_t})
+	set {_l} to zg_loc({zg::loc::stol%{_t}%}, {-pk::x::%{_w}%}, 3.4, {-pk::z::%{_w}%})
+	draw 40 happy villager particles with offset vector(0.5, 0.4, 0.5) at {_l}
+	pk_dzwiek({_t}, "entity.player.levelup", 1.2)
+	if {-pk::%{_t}%::gracz::%{_w}%} is set:
+		send title "<green><bold>WYGRYWASZ" with subtitle "%{-pk::%{_t}%::ostatnio}%" to {-pk::%{_t}%::gracz::%{_w}%} for 2 seconds with fade in 3 ticks and fade out 10 ticks
+	wait "%{_ile}% ticks" parsed as time span
+	if {-pk::%{_t}%::reka} is not {_reka}:
+		stop
+	loop {-pk::%{_t}%::karty-ent::*}:
+		delete entity within loop-value
+	delete {-pk::%{_t}%::karty-ent::*}
+	delete {-pk::%{_t}%::wspolne::*}
+	delete {-pk::%{_t}%::karta::*}
+	for {_s} in integers from 1 to 6:
+		set {-pk::%{_t}%::bet::%{_s}%} to 0
+		set {-pk::%{_t}%::wlozone::%{_s}%} to 0
+		if {-pk::%{_t}%::nick::%{_s}%} is set:
+			set {-pk::%{_t}%::stan::%{_s}%} to "czeka"
+	pk_chipy({_t})
+	set {-pk::%{_t}%::faza} to "czeka"
+	set {-pk::%{_t}%::odliczanie} to 4
+	delete {-pk::%{_t}%::ostatnio}
+	pk_zwolnij({_t})
+	for {_s} in integers from 1 to 6:
+		if {-pk::%{_t}%::nick::%{_s}%} is set:
+			if {-pk::%{_t}%::stack::%{_s}%} is 0:
+				if {-pk::%{_t}%::bot::%{_s}%} is set:
+					set {-pk::%{_t}%::stack::%{_s}%} to {-pk::%{_t}%::bb} * 100
+				else:
+					zg_info({-pk::%{_t}%::gracz::%{_s}%}, "Skończyły Ci się żetony przy tym stole. Wpłać itemy i wróć: <yellow>/poker")
+					pk_wstan({-pk::%{_t}%::gracz::%{_s}%}, true)
+	pk_holo({_t})
+
+function pk_sekunda(t: integer):
+	if pk_zajete({_t}) is 0:
+		stop
+	set {_f} to {-pk::%{_t}%::faza}
+	set {_pasek} to {-pk::%{_t}%::pasek}
+	for {_s} in integers from 1 to 6:
+		set {_p} to {-pk::%{_t}%::gracz::%{_s}%}
+		if {_p} is set:
+			if {_p} is not riding:
+				if {-pk::%{_t}%::krzeslo::%{_s}%} is valid:
+					make {_p} ride {-pk::%{_t}%::krzeslo::%{_s}%}
+			set {_ab} to "<gray>Żetony: <green>%zg_kwota({-pk::%{_t}%::stack::%{_s}%})%"
+			if {-pk::%{_t}%::karta::%{_s}%-1} is set:
+				set {_ab} to "<bold>%pk_karta({-pk::%{_t}%::karta::%{_s}%-1})% <bold>%pk_karta({-pk::%{_t}%::karta::%{_s}%-2})% <dark_gray>| <gray>Pula: <green>%zg_kwota(pk_pula({_t}))% <dark_gray>| <gray>Masz: <white>%zg_kwota({-pk::%{_t}%::stack::%{_s}%})%"
+			send action bar "%{_ab}%" to {_p}
+	if {_f} is "czeka":
+		if pk_zajete({_t}) >= 2:
+			remove 1 from {-pk::%{_t}%::odliczanie}
+			if {-pk::%{_t}%::odliczanie} is not set:
+				set {-pk::%{_t}%::odliczanie} to 5
+			if {-pk::%{_t}%::odliczanie} < 0:
+				set {-pk::%{_t}%::odliczanie} to 5
+			set title of {_pasek} to "<yellow>Rozdanie za %{-pk::%{_t}%::odliczanie}% s"
+			set progress of {_pasek} to {-pk::%{_t}%::odliczanie} / 5
+			if {-pk::%{_t}%::odliczanie} is 0:
+				for {_s} in integers from 1 to 6:
+					set {-pk::%{_t}%::przed::%{_s}%} to {-pk::%{_t}%::stack::%{_s}%}
+				pk_start({_t})
+		else:
+			set {-pk::%{_t}%::odliczanie} to 6
+			set title of {_pasek} to "<yellow>Czekamy na drugiego gracza"
+			set progress of {_pasek} to 1
+	set {_s} to {-pk::%{_t}%::tura}
+	if {_s} > 0:
+		remove 1 from {-pk::%{_t}%::czas}
+		set {_c} to {-pk::%{_t}%::czas}
+		set title of {_pasek} to "<white>Ruch: <yellow>%{-pk::%{_t}%::nick::%{_s}%}% <gray>(%{_c}% s)"
+		set progress of {_pasek} to clamp({_c} / {@czas-ruchu}, 0, 1)
+		if {_c} <= 5:
+			play sound "block.note_block.hat" with volume 1 and pitch 1 to {-pk::%{_t}%::gracz::%{_s}%}
+		if {_c} <= 0:
+			if {-pk::%{_t}%::bet::%{_s}%} < {-pk::%{_t}%::stawka}:
+				pk_akcja({_t}, {_s}, "pas", 0)
+			else:
+				pk_akcja({_t}, {_s}, "czekaj", 0)
+	else if {_f} is not "czeka":
+		set title of {_pasek} to "<gray>Pula: <green>%zg_kwota(pk_pula({_t}))%"
+
+# prosty przeciwnik: siła ręki + odrobina losowości kontra cena sprawdzenia
+function pk_bot(t: integer, s: integer):
+	set {_reka} to {-pk::%{_t}%::reka}
+	set {_faza} to {-pk::%{_t}%::faza}
+	wait "%random integer between 22 and 45% ticks" parsed as time span
+	if {-pk::%{_t}%::reka} is not {_reka}:
+		stop
+	if {-pk::%{_t}%::tura} is not {_s}:
+		stop
+	set {_a} to {-pk::%{_t}%::karta::%{_s}%-1}
+	set {_b} to {-pk::%{_t}%::karta::%{_s}%-2}
+	set {_ra} to mod({_a}, 13) + 2
+	set {_rb} to mod({_b}, 13) + 2
+	if {_faza} is "preflop":
+		set {_x} to ({_ra} + {_rb}) / 40
+		if {_ra} is {_rb}:
+			add 0.35 to {_x}
+		if floor({_a} / 13) is floor({_b} / 13):
+			add 0.06 to {_x}
+		if abs({_ra} - {_rb}) is 1:
+			add 0.05 to {_x}
+	else:
+		set {_k::*} to {-pk::%{_t}%::wspolne::*}
+		set {_stol} to floor(pk_ocen({_k::*}) / 759375)
+		add {_a} and {_b} to {_k::*}
+		set {_kat} to floor(pk_ocen({_k::*}) / 759375)
+		set {_moc::*} to 0.18, 0.45, 0.66, 0.78, 0.88, 0.92, 0.96, 0.99 and 1
+		set {_x} to {_moc::%{_kat} + 1%}
+		if {_kat} is {_stol}:
+			set {_x} to 0.2
+	add random number between -0.13 and 0.13 to {_x}
+	set {_dop} to {-pk::%{_t}%::stawka} - {-pk::%{_t}%::bet::%{_s}%}
+	set {_pula} to pk_pula({_t})
+	set {_cel} to {-pk::%{_t}%::stawka} + max({-pk::%{_t}%::przebicie}, round({_pula} * 0.6))
+	if {_dop} <= 0:
+		if {_x} > 0.6:
+			pk_akcja({_t}, {_s}, "podbij", {_cel})
+		else:
+			pk_akcja({_t}, {_s}, "czekaj", 0)
+	else:
+		set {_cena} to {_dop} / ({_pula} + {_dop})
+		if {_x} > 0.82:
+			pk_akcja({_t}, {_s}, "podbij", {_cel})
+		else if {_x} > {_cena} + 0.08:
+			pk_akcja({_t}, {_s}, "sprawdz", 0)
+		else:
+			pk_akcja({_t}, {_s}, "pas", 0)
+	# gdyby podbicie było niemożliwe, bot po prostu sprawdza
+	if {-pk::%{_t}%::reka} is {_reka}:
+		if {-pk::%{_t}%::tura} is {_s}:
+			if {-pk::%{_t}%::faza} is {_faza}:
+				pk_akcja({_t}, {_s}, "sprawdz", 0)
+
+
+# ─────────────────────────────────────────────────────────────────────────
+#  POKER — okno gracza
+# ─────────────────────────────────────────────────────────────────────────
+
+function pk_ikona_karty(c: integer) :: item:
+	set {_i::*} to black concrete, red concrete, light blue concrete and lime concrete
+	set {_kol::*} to "pik", "kier", "karo" and "trefl"
+	set {_r} to mod({_c}, 13) + 2
+	set {_x} to zg_ikona({_i::%floor({_c} / 13) + 1%}, "<bold>%pk_karta({_c})%", ("<gray>%{_kol::%floor({_c} / 13) + 1%}%"))
+	if {_r} is 14:
+		set {_r} to 1
+	set item amount of {_x} to {_r}
+	return {_x}
+
+function pk_podbicie(t: integer, s: integer, m: number) :: number:
+	set {_st} to {-pk::%{_t}%::stawka}
+	set {_dop} to {_st} - {-pk::%{_t}%::bet::%{_s}%}
+	set {_cel} to {_st} + max({-pk::%{_t}%::przebicie}, round((pk_pula({_t}) + {_dop}) * {_m}))
+	return min({_cel}, {-pk::%{_t}%::bet::%{_s}%} + {-pk::%{_t}%::stack::%{_s}%})
+
+function gui_poker(p: player):
+	set {_u} to uuid of {_p}
+	set {_t} to {-pk::stol::%{_u}%}
+	if {_t} is not set:
+		stop
+	set {_s} to {-pk::miejsce::%{_u}%}
+	set {_c1} to {-pk::%{_t}%::karta::%{_s}%-1}
+	set {_c2} to {-pk::%{_t}%::karta::%{_s}%-2}
+	set {_tyt} to "&0Czekamy na rozdanie"
+	if {_c1} is set:
+		set {_tyt} to "%pk_druk({_c1}, "")% %pk_druk({_c2}, "")%"
+		if {-pk::%{_t}%::wspolne::1} is set:
+			set {_tyt} to "%{_tyt}% &8|"
+			for {_i} in integers from 1 to 5:
+				if {-pk::%{_t}%::wspolne::%{_i}%} is set:
+					set {_tyt} to "%{_tyt}% %pk_druk({-pk::%{_t}%::wspolne::%{_i}%}, "")%"
+	set {_g} to a new chest inventory with 6 rows named "%{_tyt}%"
+	zg_tlo({_g}, 0, 53, green stained glass pane)
+	for {_i} in integers from 1 to 5:
+		if {-pk::%{_t}%::wspolne::%{_i}%} is set:
+			set slot {_i} + 1 of {_g} to pk_ikona_karty({-pk::%{_t}%::wspolne::%{_i}%})
+		else:
+			set slot {_i} + 1 of {_g} to white stained glass pane named "<gray>Zakryta karta"
+	if {_c1} is set:
+		set slot 21 of {_g} to pk_ikona_karty({_c1})
+		set slot 23 of {_g} to pk_ikona_karty({_c2})
+		set {_k::*} to {-pk::%{_t}%::wspolne::*}
+		add {_c1} and {_c2} to {_k::*}
+		set slot 22 of {_g} to zg_ikona(paper, "<white><bold>%pk_uklad(pk_ocen({_k::*}))%", ("<gray>Twój najlepszy układ"))
+	for {_i} in integers from 1 to 6:
+		set {_n} to {-pk::%{_t}%::nick::%{_i}%}
+		if {_n} is set:
+			set {_x} to villager spawn egg
+			if {-pk::%{_t}%::gracz::%{_i}%} is set:
+				set {_x} to skull of {-pk::%{_t}%::gracz::%{_i}%}
+			set {_l::1} to "<gray>Żetony: <green>%zg_kwota({-pk::%{_t}%::stack::%{_i}%})%"
+			set {_l::2} to "<gray>Na tej ulicy: <white>%zg_kwota({-pk::%{_t}%::bet::%{_i}%} ? 0)%"
+			set {_l::3} to "<gray>%pk_stan_txt({_t}, {_i})%"
+			set slot 27 + {_i} + floor({_i} / 4) of {_g} to zg_ikona({_x}, "<yellow><bold>%{_n}%", {_l::*})
+	set slot 31 of {_g} to zg_ikona(gold block, "<gold><bold>Pula: %zg_kwota(pk_pula({_t}))%", ("<gray>Stół %{_t}%: %{-pk::%{_t}%::nazwa}%"))
+	if {-pk::%{_t}%::tura} is {_s}:
+		set {_dop} to {-pk::%{_t}%::stawka} - {-pk::%{_t}%::bet::%{_s}%}
+		set slot 45 of {_g} to zg_ikona(red wool, "<red><bold>PAS", ("<gray>Oddajesz karty."))
+		if {_dop} > 0:
+			set slot 46 of {_g} to zg_ikona(yellow wool, "<yellow><bold>SPRAWDZAM %zg_kwota(min({_dop}, {-pk::%{_t}%::stack::%{_s}%}))%", ("<gray>Dokładasz i grasz dalej."))
+		else:
+			set slot 46 of {_g} to zg_ikona(yellow wool, "<yellow><bold>CZEKAM", ("<gray>Nic nie dokładasz."))
+		if {_dop} < {-pk::%{_t}%::stack::%{_s}%}:
+			set slot 48 of {_g} to zg_ikona(lime wool, "<green><bold>PODBIJAM do %zg_kwota(pk_podbicie({_t}, {_s}, 0))%", ("<gray>Najmniejsze podbicie."))
+			set slot 49 of {_g} to zg_ikona(lime wool, "<green><bold>PODBIJAM do %zg_kwota(pk_podbicie({_t}, {_s}, 0.5))%", ("<gray>Pół puli."))
+			set slot 50 of {_g} to zg_ikona(lime wool, "<green><bold>PODBIJAM do %zg_kwota(pk_podbicie({_t}, {_s}, 1))%", ("<gray>Cała pula."))
+			set slot 51 of {_g} to zg_ikona(tnt, "<gold><bold>ALL-IN %zg_kwota({-pk::%{_t}%::stack::%{_s}%})%", ("<gray>Wszystko, co masz przy stole."))
+	set slot 53 of {_g} to zg_ikona(oak door, "<white><bold>Wstań od stołu", ("<gray>Żetony wracają do portfela."))
+	set slot 35 of {_g} to zg_ikona(book, "<white><bold>Układy od najwyższego", ("<gray>1. Poker: strit w jednym kolorze", "<gray>2. Kareta: cztery takie same", "<gray>3. Ful: trójka i para", "<gray>4. Kolor: pięć kart jednego koloru", "<gray>5. Strit: pięć kart po kolei", "<gray>6. Trójka", "<gray>7. Dwie pary", "<gray>8. Para", "<gray>9. Wysoka karta"))
+	zg_otworz({_p}, {_g}, "poker")
+
+function pk_stan_txt(t: integer, s: integer) :: text:
+	set {_x} to {-pk::%{_t}%::stan::%{_s}%}
+	if {-pk::%{_t}%::tura} is {_s}:
+		return "<yellow>Myśli..."
+	if {_x} is "pas":
+		return "<dark_gray>Spasował"
+	if {_x} is "allin":
+		return "<gold>All-in"
+	if {_x} is "gra":
+		return "<green>W grze"
+	return "<gray>Czeka na rozdanie"
+
+function pk_klik(p: player, s: integer):
+	set {_u} to uuid of {_p}
+	set {_t} to {-pk::stol::%{_u}%}
+	set {_m} to {-pk::miejsce::%{_u}%}
+	if {_t} is not set:
+		stop
+	if {_s} is 53:
+		close inventory of {_p}
+		pk_wstan({_p}, true)
+		stop
+	if {_s} is 45:
+		pk_akcja({_t}, {_m}, "pas", 0)
+	if {_s} is 46:
+		pk_akcja({_t}, {_m}, "sprawdz", 0)
+	if {_s} is 48:
+		pk_akcja({_t}, {_m}, "podbij", pk_podbicie({_t}, {_m}, 0))
+	if {_s} is 49:
+		pk_akcja({_t}, {_m}, "podbij", pk_podbicie({_t}, {_m}, 0.5))
+	if {_s} is 50:
+		pk_akcja({_t}, {_m}, "podbij", pk_podbicie({_t}, {_m}, 1))
+	if {_s} is 51:
+		pk_akcja({_t}, {_m}, "allin", 0)
+
+function pk_komenda(p: player, co: text, ile: number):
+	set {_t} to {-pk::stol::%uuid of {_p}%}
+	if {_t} is not set:
+		zg_blad({_p}, "Nie siedzisz przy żadnym stole. Wybierz: /poker")
+		stop
+	set {_s} to {-pk::miejsce::%uuid of {_p}%}
+	if {-pk::%{_t}%::tura} is not {_s}:
+		zg_blad({_p}, "To nie jest Twój ruch.")
+		stop
+	pk_akcja({_t}, {_s}, {_co}, {_ile})
+
+
+# ─────────────────────────────────────────────────────────────────────────
+#  POKER — karty, żetony i hologramy na stole
+# ─────────────────────────────────────────────────────────────────────────
+
+function pk_karta_ent(l: location, t: text, s: number, k: color) :: entity:
+	spawn a text display at {_l}:
+		make event-entity not persistent
+		add "zg" to scoreboard tags of event-entity
+		set text of event-entity to "%{_t}%"
+		set color of event-entity to {_k}
+		set billboard of event-entity to fixed
+		set display scale of event-entity to vector({_s}, {_s}, {_s})
+		set left rotation of event-entity to axisAngle(-68, vector(1, 0, 0))
+		set brightness override of event-entity to 15
+		set teleport duration of event-entity to 5 ticks
+		set {_e} to event-entity
+	return {_e}
+
+# karta leci od krupiera; przód widzi tylko właściciel, reszta widzi koszulkę
+function pk_rozdaj_karte(t: integer, s: integer, nr: integer):
+	set {_c} to {zg::loc::stol%{_t}%}
+	set {_o} to {-pk::obrot::%{_s}%}
+	set {_start} to zg_loc({_c}, 0, 2.2, -1.8, {_o})
+	set {_k} to {-pk::%{_t}%::karta::%{_s}%-%{_nr}%}
+	set {_tyl} to pk_karta_ent({_start}, " &6✦ %nl% &6✦ ", 0.9, rgb(120, 20, 24, 255))
+	set {-pk::%{_t}%::karty-ent::tyl-%{_s}%-%{_nr}%} to {_tyl}
+	set {_p} to {-pk::%{_t}%::gracz::%{_s}%}
+	if {_p} is set:
+		# najpierw pusta karta, potem ukrycie, na końcu treść: figura nigdy nie trafia
+		# do klienta innego gracza, nawet na ułamek sekundy
+		set {_przod} to pk_karta_ent({_start}, " ", 0.9, rgb(250, 248, 240, 255))
+		hide {_przod} from all players
+		reveal {_przod} to {_p}
+		set text of {_przod} to pk_awers({_k})
+		hide {_tyl} from {_p}
+		set {-pk::%{_t}%::karty-ent::przod-%{_s}%-%{_nr}%} to {_przod}
+	pk_dzwiek({_t}, "item.book.page_turn", 1.6)
+	wait 1 tick
+	set {_bok} to ({_nr} - 1.5) * 0.46
+	set {_dl} to 1.05
+	set {_x} to {-pk::x::%{_s}%} + cos({_o}) * {_bok} + sin({_o}) * {_dl}
+	set {_z} to {-pk::z::%{_s}%} + sin({_o}) * {_bok} - cos({_o}) * {_dl}
+	set {_cel} to zg_loc({_c}, {_x}, 2.03, {_z}, {_o})
+	if {_tyl} is valid:
+		teleport {_tyl} to {_cel}
+	if {_przod} is valid:
+		teleport {_przod} to {_cel}
+
+function pk_odkryj(t: integer, s: integer):
+	for {_nr} in integers from 1 to 2:
+		delete entity within {-pk::%{_t}%::karty-ent::przod-%{_s}%-%{_nr}%}
+		delete {-pk::%{_t}%::karty-ent::przod-%{_s}%-%{_nr}%}
+		set {_e} to {-pk::%{_t}%::karty-ent::tyl-%{_s}%-%{_nr}%}
+		if {_e} is valid:
+			set text of {_e} to pk_awers({-pk::%{_t}%::karta::%{_s}%-%{_nr}%})
+			set color of {_e} to rgb(250, 248, 240, 255)
+			reveal {_e} to all players
+
+function pk_schowaj_karty(t: integer, s: integer):
+	for {_nr} in integers from 1 to 2:
+		for {_k} in "przod" and "tyl":
+			delete entity within {-pk::%{_t}%::karty-ent::%{_k}%-%{_s}%-%{_nr}%}
+			delete {-pk::%{_t}%::karty-ent::%{_k}%-%{_s}%-%{_nr}%}
+
+function pk_wspolna_karta(t: integer, i: integer):
+	set {_c} to {zg::loc::stol%{_t}%}
+	set {_e} to pk_karta_ent(zg_loc({_c}, 0, 2.3, -1.8, 0), pk_awers({-pk::%{_t}%::wspolne::%{_i}%}), 1.25, rgb(250, 248, 240, 255))
+	set {-pk::%{_t}%::karty-ent::wsp-%{_i}%} to {_e}
+	pk_dzwiek({_t}, "item.book.page_turn", 1.2)
+	wait 1 tick
+	if {_e} is valid:
+		teleport {_e} to zg_loc({_c}, ({_i} - 3) * 0.62, 2.03, 0.3, 0)
+
+# pula jako prawdziwe itemy: rozkładana na żetony jak reszta w sklepie
+function pk_chipy(t: integer):
+	for {_i} in integers from 1 to 14:
+		delete entity within {-pk::%{_t}%::karty-ent::chip-%{_i}%}
+		delete {-pk::%{_t}%::karty-ent::chip-%{_i}%}
+	set {_n} to pk_pula({_t})
+	set {_ile} to 0
+	set {_stos} to 0
+	for {_i} in integers from 1 to {-zg::zetony}:
+		set {_k} to {-zg::zetony} + 1 - {_i}
+		set {_w} to {-zg::zeton::wart::%{_k}%}
+		set {_a} to floor({_n} / {_w})
+		remove {_a} * {_w} from {_n}
+		if {_a} > 0:
+			add 1 to {_stos}
+			for {_j} in integers from 1 to min({_a}, 4):
+				add 1 to {_ile}
+				if {_ile} <= 14:
+					set {_l} to zg_loc({zg::loc::stol%{_t}%}, ({_stos} - 2.5) * 0.42, 2.03 + ({_j} - 1) * 0.07, -0.75, {_ile} * 40)
+					spawn an item display at {_l}:
+						make event-entity not persistent
+						add "zg" to scoreboard tags of event-entity
+						set item of event-entity to {-zg::zeton::item::%{_k}%}
+						set display scale of event-entity to vector(0.42, 0.42, 0.42)
+						set left rotation of event-entity to axisAngle(-90, vector(1, 0, 0))
+						set {-pk::%{_t}%::karty-ent::chip-%{_ile}%} to event-entity
+
+function pk_holo(t: integer):
+	set {_h} to {-ent::stol%{_t}%::holo}
+	if {_h} is not valid:
+		stop
+	set {_f} to {-pk::%{_t}%::faza}
+	if {-pk::%{_t}%::ostatnio} is set:
+		set text of {_h} to "%{-pk::%{_t}%::ostatnio}%"
+	else if {_f} is "czeka":
+		set text of {_h} to "<gold><bold>%{-pk::%{_t}%::nazwa}%%nl%<gray>Ciemne %zg_kwota({-pk::%{_t}%::sb})% / %zg_kwota({-pk::%{_t}%::bb})%"
+	else:
+		set {_st} to pk_stol_txt({_t})
+		if {_st} is "":
+			set {_st} to "<gray>Karty rozdane"
+		set text of {_h} to "<gold><bold>Pula %zg_kwota(pk_pula({_t}))%%nl%<bold>%{_st}%"
+	for {_s} in integers from 1 to 6:
+		set {_e} to {-ent::stol%{_t}%::miejsce%{_s}%}
+		if {_e} is valid:
+			set {_n} to {-pk::%{_t}%::nick::%{_s}%}
+			if {_n} is not set:
+				set text of {_e} to ""
+			else:
+				set {_d} to ""
+				if {-pk::%{_t}%::dealer} is {_s}:
+					set {_d} to "<white>● "
+				set {_b} to {-pk::%{_t}%::bet::%{_s}%} ? 0
+				set {_l2} to pk_stan_txt({_t}, {_s})
+				if {_b} > 0:
+					set {_l2} to "%{_l2}% <white>%zg_kwota({_b})%"
+				set text of {_e} to "%{_d}%<yellow>%{_n}% <green>%zg_kwota({-pk::%{_t}%::stack::%{_s}%})%%nl%%{_l2}%"
+
+
+# ─────────────────────────────────────────────────────────────────────────
+#  ŻYWE DEKORACJE — hologramy, koło, bębny, krupierzy
+#  Nie zapisują się w świecie: znikają z chunkiem i wracają, gdy ktoś wejdzie.
+# ─────────────────────────────────────────────────────────────────────────
+
+function zg_ozyw_za_chwile(m: text):
+	wait 5 ticks
+	zg_ozyw({_m})
+
+function zg_napis(l: location, t: text, s: number, obrot: boolean) :: entity:
+	spawn a text display at {_l}:
+		make event-entity not persistent
+		add "zg" to scoreboard tags of event-entity
+		set text of event-entity to "%{_t}%"
+		set display scale of event-entity to vector({_s}, {_s}, {_s})
+		set color of event-entity to rgb(0, 0, 0, 0)
+		set brightness override of event-entity to 15
+		apply drop shadow to event-entity
+		if {_obrot} is true:
+			set billboard of event-entity to center
+		else:
+			set billboard of event-entity to fixed
+		set {_e} to event-entity
+	return {_e}
+
+function zg_klocek(l: location, b: block data, x: number, y: number, z: number) :: entity:
+	spawn a block display at {_l}:
+		make event-entity not persistent
+		add "zg" to scoreboard tags of event-entity
+		set block data of event-entity to {_b}
+		set display scale of event-entity to vector({_x}, {_y}, {_z})
+		set display translation of event-entity to vector({_x} / -2, 0, {_z} / -2)
+		set brightness override of event-entity to 13
+		set {_e} to event-entity
+	return {_e}
+
+function zg_postac(l: location, n: text) :: entity:
+	spawn a villager at {_l}:
+		make event-entity not persistent
+		add "zg" to scoreboard tags of event-entity
+		set ai of event-entity to false
+		silence event-entity
+		make event-entity invulnerable
+		set display name of event-entity to "%{_n}%"
+		set {_e} to event-entity
+	return {_e}
+
+function zg_ozyw(m: text):
+	set {_c} to {zg::loc::%{_m}%}
+	if {_c} is not set:
+		stop
+	if {-ent::%{_m}%::holo} is valid:
+		stop
+	loop {-ent::%{_m}%::*}:
+		delete entity within loop-value
+	delete {-ent::%{_m}%::*}
+
+	if {_m} starts with "stol":
+		set {_t} to last character of {_m} parsed as integer
+		set {-ent::%{_m}%::holo} to zg_napis(zg_loc({_c}, 0, 3.7, 0), " ", 0.95, true)
+		for {_s} in integers from 1 to 6:
+			set {-ent::%{_m}%::miejsce%{_s}%} to zg_napis(zg_loc({_c}, {-pk::x::%{_s}%} * 1.05, 3.75, {-pk::z::%{_s}%} * 1.05), " ", 0.6, true)
+		set {-ent::%{_m}%::krupier} to zg_postac(zg_loc({_c}, 0, 1, -4, 0), "<gold>Krupier")
+		pk_holo({_t})
+		stop
+
+	# koło ruletki: 37 przegródek ułożonych jak na prawdziwym kole
+	for {_i} in integers from 1 to 37:
+		set {_n} to {-ru::kolejnosc::%{_i}%}
+		set {_kat} to ({_i} - 1) * 360 / 37
+		set {_l} to zg_loc({_c}, cos({_kat}) * 2.9, 2.02, sin({_kat}) * 2.9, {_kat} - 90)
+		if {_n} is 0:
+			set {-ent::hala::p%{_i}%} to zg_klocek({_l}, lime concrete, 0.51, 0.16, 1.15)
+		else if {-ru::czerwone::%{_n}%} is true:
+			set {-ent::hala::p%{_i}%} to zg_klocek({_l}, red concrete, 0.51, 0.16, 1.15)
+		else:
+			set {-ent::hala::p%{_i}%} to zg_klocek({_l}, black concrete, 0.51, 0.16, 1.15)
+		set {_e} to zg_napis(zg_loc({_c}, cos({_kat}) * 3.4, 2.2, sin({_kat}) * 3.4, {_kat} - 90), "<white><bold>%{_n}%", 0.85, false)
+		set left rotation of {_e} to axisAngle(-90, vector(1, 0, 0))
+		set {-ent::hala::n%{_i}%} to {_e}
+	set {-ent::hala::os} to zg_klocek(zg_loc({_c}, 0, 2.02, 0, 0), gold block, 1.1, 0.5, 1.1)
+	spawn an item display at zg_loc({_c}, 3.4, 2.4, 0):
+		make event-entity not persistent
+		add "zg" to scoreboard tags of event-entity
+		set item of event-entity to snowball
+		set display scale of event-entity to vector(0.42, 0.42, 0.42)
+		set billboard of event-entity to center
+		set brightness override of event-entity to 15
+		set teleport duration of event-entity to 2 ticks
+		set {-ent::hala::kulka} to event-entity
+
+	# bębny automatów: 1–3 przy północnej ścianie, 4–6 przy południowej
+	for {_nr} in integers from 1 to 6:
+		set {_mx} to (mod({_nr} - 1, 3) - 1) * 5
+		set {_mz} to -12.46
+		set {_o} to 0
+		if {_nr} > 3:
+			set {_mz} to 12.46
+			set {_o} to 180
+		for {_k} in integers from 0 to 2:
+			for {_r} in integers from 0 to 2:
+				set {_dx} to ({_k} - 1) * 0.92
+				if {_nr} > 3:
+					set {_dx} to 0 - {_dx}
+				spawn an item display at zg_loc({_c}, {_mx} + {_dx}, 3.63 - {_r} * 0.63, {_mz}, {_o}):
+					make event-entity not persistent
+					add "zg" to scoreboard tags of event-entity
+					set item of event-entity to {-au::item::%random element of {-au::beben::*}%}
+					set display scale of event-entity to vector(0.56, 0.56, 0.1)
+					set brightness override of event-entity to 15
+					set {-ent::hala::a%{_nr}%_%{_k}%_%{_r}%} to event-entity
+		set {_z} to {_mz} + 0.06
+		if {_nr} > 3:
+			set {_z} to {_mz} - 0.06
+		set {-ent::hala::at%{_nr}%} to zg_napis(zg_loc({_c}, {_mx}, 4.3, {_z}, {_o}), "<yellow><bold>AUTOMAT %{_nr}%", 1.1, false)
+
+	set {-ent::hala::kasjer} to zg_postac(zg_loc({_c}, -13, 1, 0, -90), "<gold>Kasjerka Grażyna")
+	set {-ent::hala::kucharz} to zg_postac(zg_loc({_c}, -11.4, 1, -7.5, -90), "<red>Kucharz Bolek")
+	add "zg_mfc" to scoreboard tags of {-ent::hala::kucharz}
+	set {-ent::hala::mfc} to zg_napis(zg_loc({_c}, -9.35, 3.5, -7.5, -90), "<red><bold>MFC%nl%<white>Karta dań", 1.15, false)
+	set {-ent::hala::handlarz} to zg_postac(zg_loc({_c}, 11.4, 1, 7, 90), "<gold>Handlarz Zenek")
+	add "zg_sklep" to scoreboard tags of {-ent::hala::handlarz}
+	set {-ent::hala::sklep} to zg_napis(zg_loc({_c}, 9.35, 3.5, 7, 90), "<gold><bold>SKLEP%nl%<white>Itemy za żetony", 1.15, false)
+	spawn an item display at zg_loc({_c}, -9.55, 2.35, -8.4):
+		make event-entity not persistent
+		add "zg" to scoreboard tags of event-entity
+		set item of event-entity to rotten flesh
+		set display scale of event-entity to vector(0.55, 0.55, 0.55)
+		set billboard of event-entity to center
+		set {-ent::hala::mfc1} to event-entity
+	spawn an item display at zg_loc({_c}, -9.55, 2.35, -6.6):
+		make event-entity not persistent
+		add "zg" to scoreboard tags of event-entity
+		set item of event-entity to cooked porkchop
+		set display scale of event-entity to vector(0.55, 0.55, 0.55)
+		set billboard of event-entity to center
+		set {-ent::hala::mfc2} to event-entity
+	spawn an item display at zg_loc({_c}, 9.55, 2.35, 7):
+		make event-entity not persistent
+		add "zg" to scoreboard tags of event-entity
+		set item of event-entity to diamond
+		set display scale of event-entity to vector(0.45, 0.45, 0.45)
+		set billboard of event-entity to center
+		set {-ent::hala::sklep1} to event-entity
+	set {-ent::hala::kasa} to zg_napis(zg_loc({_c}, -11.4, 4.1, 0, -90), "<yellow><bold>KASA%nl%<white>Wymiana itemów na żetony", 1.1, false)
+	set {-ent::hala::wyjscie} to zg_napis(zg_loc({_c}, -11.9, 3.2, 7, -90), "<white><bold>WYJŚCIE", 1.1, false)
+	for {_t} in integers from 1 to 3:
+		set {-ent::hala::st%{_t}%} to zg_napis(zg_loc({_c}, 12.44, 2.4, ({_t} - 2) * 5, 90), " ", 0.9, false)
+	set {-ent::hala::holo} to zg_napis(zg_loc({_c}, 0, 4.6, 0), "<gold><bold>RULETKA", 1.4, true)
+	zg_tablice()
+
+function zg_tablice():
+	for {_t} in integers from 1 to 3:
+		if {-ent::hala::st%{_t}%} is valid:
+			set text of {-ent::hala::st%{_t}%} to "<gold><bold>STÓŁ %{_t}%%nl%<white>%{-pk::%{_t}%::nazwa}%%nl%<gray>Ciemne %zg_kwota({-pk::%{_t}%::sb})% / %zg_kwota({-pk::%{_t}%::bb})%%nl%<green>%pk_zajete({_t})%/6 graczy"
+
+every 1 second:
+	for {_t} in integers from 1 to 3:
+		pk_sekunda({_t})
+	ru_sekunda()
+
+# dekoracje wracają same po przeładowaniu skryptu, uśpieniu chunka albo /kill @e
+every 5 seconds:
+	for {_m} in "hala", "stol1", "stol2" and "stol3":
+		set {_c} to {zg::loc::%{_m}%}
+		if {_c} is set:
+			for {_p} in all players:
+				if world of {_p} is world of {_c}:
+					if distance between location of {_p} and {_c} < 24:
+						zg_ozyw({_m})
+	zg_tablice()
+
+
+# ─────────────────────────────────────────────────────────────────────────
+#  BUDOWA KASYNA — wszystko stawia skrypt, bez schematów
+# ─────────────────────────────────────────────────────────────────────────
+
+function zg_paleta(m: text):
+	delete {-pal::*}
+	if {_m} is "hala":
+		set {-pal::pod1} to polished blackstone
+		set {-pal::pod2} to polished deepslate
+		set {-pal::pas} to gilded blackstone
+		set {-pal::sciana} to deepslate bricks
+		set {-pal::filar} to stripped dark oak log
+		set {-pal::gzyms} to gold block
+		set {-pal::cokol} to polished blackstone bricks
+		set {-pal::panel} to red nether bricks
+		set {-pal::szklo} to orange stained glass
+		set {-pal::swiatlo} to shroomlight
+		set {-pal::sufit} to dark oak planks
+		set {-pal::zebro} to polished blackstone bricks
+		set {-pal::lampa} to ochre froglight
+	if {_m} is "stol1":
+		set {-pal::pod1} to packed mud
+		set {-pal::pod2} to mud bricks
+		set {-pal::pas} to dark oak planks
+		set {-pal::sciana} to packed mud
+		set {-pal::filar} to stripped spruce log
+		set {-pal::gzyms} to spruce planks
+		set {-pal::cokol} to mud bricks
+		set {-pal::panel} to rooted dirt
+		set {-pal::szklo} to yellow stained glass
+		set {-pal::swiatlo} to shroomlight
+		set {-pal::sufit} to spruce planks
+		set {-pal::zebro} to stripped dark oak log
+		set {-pal::lampa} to ochre froglight
+		set {-pal::sukno} to moss block
+		set {-pal::rant} to "dark_oak"
+	if {_m} is "stol2":
+		set {-pal::pod1} to deepslate tiles
+		set {-pal::pod2} to polished deepslate
+		set {-pal::pas} to waxed cut copper
+		set {-pal::sciana} to deepslate bricks
+		set {-pal::filar} to waxed copper block
+		set {-pal::gzyms} to waxed cut copper
+		set {-pal::cokol} to polished deepslate
+		set {-pal::panel} to deepslate tiles
+		set {-pal::szklo} to light blue stained glass
+		set {-pal::swiatlo} to sea lantern
+		set {-pal::sufit} to deepslate tiles
+		set {-pal::zebro} to waxed cut copper
+		set {-pal::lampa} to sea lantern
+		set {-pal::sukno} to blue wool
+		set {-pal::rant} to "spruce"
+	if {_m} is "stol3":
+		set {-pal::pod1} to polished blackstone
+		set {-pal::pod2} to quartz bricks
+		set {-pal::pas} to gold block
+		set {-pal::sciana} to polished blackstone bricks
+		set {-pal::filar} to quartz pillar
+		set {-pal::gzyms} to gold block
+		set {-pal::cokol} to gilded blackstone
+		set {-pal::panel} to red nether bricks
+		set {-pal::szklo} to yellow stained glass
+		set {-pal::swiatlo} to ochre froglight
+		set {-pal::sufit} to polished blackstone bricks
+		set {-pal::zebro} to gold block
+		set {-pal::lampa} to ochre froglight
+		set {-pal::sukno} to red wool
+		set {-pal::rant} to "dark_oak"
+
+# ustawia blok względem środka pomieszczenia
+function zg_blok(c: location, x: number, y: number, z: number, b: object):
+	set block at zg_loc({_c}, {_x}, {_y}, {_z}) to {_b}
+
+function zg_kopula(c: location, r: integer, h: integer, w: integer, krok: number):
+	# r = promień, h = wysokość ścian, w = wysokość kopuły, krok = co ile stopni filar
+	set {_a1} to 0 - {_r} - 2
+	set {_a2} to {_r} + 2
+	for {_x} in integers from {_a1} to {_a2}:
+		for {_z} in integers from {_a1} to {_a2}:
+			set {_d} to sqrt({_x} ^ 2 + {_z} ^ 2)
+			if {_d} <= {_r} + 1.5:
+				set {_a} to 0
+				if {_d} > 0:
+					set {_a} to atan2({_x}, {_z})
+				set {_m} to mod({_a} + 360, {_krok})
+				if {_m} > {_krok} / 2:
+					set {_m} to {_krok} - {_m}
+				# odległość od osi filaru i od środka pola między filarami
+				set {_osf} to {_d} * sin({_m})
+				set {_osp} to {_d} * sin({_krok} / 2 - {_m})
+				set {_g1} to {_h} + 1 + round({_w} * sqrt(max(0, 1 - ({_d} / {_r}) ^ 2)))
+				set {_g2} to {_h} + 2 + round({_w} * sqrt(max(0, 1 - (max(0, {_d} - 1.5) / {_r}) ^ 2)))
+
+				if {_d} > {_r} - 0.5:
+					for {_y} in integers from 0 to {_g2}:
+						set {_b} to {-pal::sciana}
+						if {_y} > {_h}:
+							set {_b} to {-pal::sufit}
+						else if {_d} <= {_r} + 0.5:
+							if {_osf} < 0.9:
+								set {_b} to {-pal::filar}
+								if {_y} is 1 or {_h}:
+									set {_b} to {-pal::gzyms}
+							else if {_y} is 1:
+								set {_b} to {-pal::cokol}
+							else if {_y} is {_h}:
+								set {_b} to {-pal::gzyms}
+							else if {_osp} < 0.9:
+								set {_b} to {-pal::szklo}
+							else:
+								set {_b} to {-pal::panel}
+						else if {_osp} < 1.6:
+							if {_y} is between 2 and {_h} - 1:
+								set {_b} to {-pal::swiatlo}
+						zg_blok({_c}, {_x}, {_y}, {_z}, {_b})
+				else:
+					set {_b} to {-pal::pod1}
+					if mod(abs({_x} + {_z}), 2) is 1:
+						set {_b} to {-pal::pod2}
+					if {_osf} < 0.6:
+						set {_b} to {-pal::pas}
+					if abs({_d} - {_r} + 2) < 0.5:
+						set {_b} to {-pal::pas}
+					zg_blok({_c}, {_x}, 0, {_z}, {_b})
+					for {_y} in integers from 1 to {_g1} - 1:
+						set block at zg_loc({_c}, {_x}, {_y}, {_z}) to air
+					for {_y} in integers from {_g1} to {_g2}:
+						set {_b} to {-pal::sufit}
+						if {_osf} < 0.6:
+							set {_b} to {-pal::zebro}
+						if {_y} is {_g1}:
+							if abs({_d} - {_r} * 0.6) < 0.5:
+								if {_osp} < 0.75:
+									set {_b} to {-pal::lampa}
+						zg_blok({_c}, {_x}, {_y}, {_z}, {_b})
+		wait 1 tick
+
+function zg_zyrandol(c: location, gora: integer, dol: integer, r: integer):
+	for {_y} in integers from {_dol} to {_gora}:
+		zg_blok({_c}, 0, {_y}, 0, minecraft:iron_chain[axis=y])
+	zg_blok({_c}, 0, {_dol}, 0, {-pal::lampa})
+	for {_i} in integers from 1 to {_r}:
+		zg_blok({_c}, {_i}, {_dol}, 0, minecraft:dark_oak_fence[east=true;west=true])
+		zg_blok({_c}, 0 - {_i}, {_dol}, 0, minecraft:dark_oak_fence[east=true;west=true])
+		zg_blok({_c}, 0, {_dol}, {_i}, minecraft:dark_oak_fence[north=true;south=true])
+		zg_blok({_c}, 0, {_dol}, 0 - {_i}, minecraft:dark_oak_fence[north=true;south=true])
+	for {_i} in {_r} and 0 - {_r}:
+		zg_blok({_c}, {_i}, {_dol} - 1, 0, minecraft:lantern[hanging=true])
+		zg_blok({_c}, 0, {_dol} - 1, {_i}, minecraft:lantern[hanging=true])
+
+function zg_klikalne(c: location, x: number, y: number, z: number, co: text):
+	set {zg::klik::%zg_klucz(zg_loc({_c}, {_x}, {_y}, {_z}))%} to {_co}
+
+function zg_buduj_hale(c: location):
+	zg_paleta("hala")
+	# stół ruletki, podest i stopień
+	for {_x} in integers from -9 to 9:
+		for {_z} in integers from -9 to 9:
+			set {_d} to sqrt({_x} ^ 2 + {_z} ^ 2)
+			if {_d} <= 4.3:
+				# złoto pod przegródkami robi za przekładki między numerami
+				set {_b} to dark oak planks
+				if {_d} <= 3.7:
+					set {_b} to gold block
+				if {_d} <= 1.5:
+					set {_b} to polished blackstone
+				zg_blok({_c}, {_x}, 1, {_z}, {_b})
+				zg_klikalne({_c}, {_x}, 1, {_z}, "ruletka")
+			else if {_d} <= 5.3:
+				zg_blok({_c}, {_x}, 1, {_z}, dark oak planks)
+				zg_blok({_c}, {_x}, 2, {_z}, minecraft:dark_oak_slab[type=bottom])
+				zg_klikalne({_c}, {_x}, 2, {_z}, "ruletka")
+			else if {_d} <= 7.8:
+				zg_blok({_c}, {_x}, 1, {_z}, crimson planks)
+				if {_d} > 6:
+					zg_blok({_c}, {_x}, 2, {_z}, red carpet)
+			else if {_d} <= 8.8:
+				zg_blok({_c}, {_x}, 1, {_z}, minecraft:crimson_slab[type=bottom])
+	wait 1 tick
+
+	# dwie ściany automatów
+	for {_str} in -1 and 1:
+		set {_z} to 13 * {_str}
+		set {_kier} to minecraft:lever[face=wall;facing=south;powered=false]
+		if {_str} is 1:
+			set {_kier} to minecraft:lever[face=wall;facing=north;powered=false]
+		for {_x} in integers from -8 to 8:
+			for {_y} in integers from 1 to 5:
+				zg_blok({_c}, {_x}, {_y}, {_z}, polished blackstone bricks)
+				zg_blok({_c}, {_x}, {_y}, {_z} + {_str}, deepslate bricks)
+			zg_blok({_c}, {_x}, 5, {_z}, dark oak planks)
+		for {_i} in integers from 0 to 2:
+			set {_mx} to ({_i} - 1) * 5
+			set {_nr} to {_i} + 1
+			if {_str} is 1:
+				add 3 to {_nr}
+			for {_dx} in integers from -1 to 1:
+				zg_blok({_c}, {_mx} + {_dx}, 1, {_z}, red concrete)
+				zg_blok({_c}, {_mx} + {_dx}, 2, {_z}, white concrete)
+				zg_blok({_c}, {_mx} + {_dx}, 3, {_z}, white concrete)
+				zg_blok({_c}, {_mx} + {_dx}, 4, {_z}, red concrete)
+				zg_blok({_c}, {_mx} + {_dx}, 5, {_z}, minecraft:redstone_lamp[lit=true])
+				for {_y} in integers from 1 to 5:
+					zg_klikalne({_c}, {_mx} + {_dx}, {_y}, {_z}, "automat%{_nr}%")
+			for {_dx} in -2 and 2:
+				for {_y} in integers from 1 to 4:
+					zg_blok({_c}, {_mx} + {_dx}, {_y}, {_z}, gold block)
+					zg_klikalne({_c}, {_mx} + {_dx}, {_y}, {_z}, "automat%{_nr}%")
+			set {_lx} to {_mx} + 2
+			if {_str} is 1:
+				set {_lx} to {_mx} - 2
+			zg_blok({_c}, {_lx}, 2, {_z} - {_str}, {_kier})
+			zg_klikalne({_c}, {_lx}, 2, {_z} - {_str}, "automat%{_nr}%")
+	wait 1 tick
+
+	# kasa po zachodniej stronie
+	for {_z} in integers from -4 to 4:
+		for {_y} in integers from 1 to 4:
+			zg_blok({_c}, -14, {_y}, {_z}, bookshelf)
+		zg_blok({_c}, -12, 1, {_z}, dark oak planks)
+		zg_blok({_c}, -12, 4, {_z}, dark oak planks)
+		zg_blok({_c}, -13, 4, {_z}, dark oak planks)
+		if abs({_z}) > 1:
+			zg_blok({_c}, -12, 2, {_z}, minecraft:iron_bars[north=true;south=true])
+			zg_blok({_c}, -12, 3, {_z}, minecraft:iron_bars[north=true;south=true])
+		for {_y} in integers from 1 to 4:
+			zg_klikalne({_c}, -12, {_y}, {_z}, "kasa")
+	for {_z} in -4 and 4:
+		for {_y} in integers from 1 to 4:
+			zg_blok({_c}, -12, {_y}, {_z}, stripped dark oak log)
+			zg_blok({_c}, -13, {_y}, {_z}, stripped dark oak log)
+	for {_y} in 1 and 2:
+		zg_blok({_c}, -14, {_y}, 2, raw gold block)
+		zg_blok({_c}, -14, {_y}, -2, raw copper block)
+	zg_blok({_c}, -14, 3, 0, gold block)
+	zg_blok({_c}, -12, 2, -1, minecraft:lantern[hanging=false])
+
+	# wyjście obok kasy
+	for {_z} in integers from 6 to 8:
+		for {_y} in integers from 1 to 4:
+			zg_blok({_c}, -13, {_y}, {_z}, crying obsidian)
+			zg_klikalne({_c}, -13, {_y}, {_z}, "wyjscie")
+	for {_y} in integers from 1 to 3:
+		zg_blok({_c}, -13, {_y}, 7, magenta stained glass)
+		zg_blok({_c}, -14, {_y}, 7, pearlescent froglight)
+
+	# tablice stołów pokerowych po wschodniej stronie
+	set {_kolory::*} to moss block, blue wool and red wool
+	for {_t} in integers from 1 to 3:
+		set {_z0} to ({_t} - 2) * 5
+		for {_dz} in integers from -2 to 2:
+			for {_y} in integers from 1 to 5:
+				zg_blok({_c}, 13, {_y}, {_z0} + {_dz}, dark oak planks)
+				zg_blok({_c}, 14, {_y}, {_z0} + {_dz}, deepslate bricks)
+				if abs({_dz}) < 2:
+					if {_y} is between 2 and 4:
+						zg_blok({_c}, 13, {_y}, {_z0} + {_dz}, {_kolory::%{_t}%})
+				zg_klikalne({_c}, 13, {_y}, {_z0} + {_dz}, "stol%{_t}%")
+	zg_zyrandol({_c}, 12, 8, 4)
+
+	# zieleń i światło w narożnikach, których nie zajmują stoiska
+	for {_x} in -11 and 11:
+		for {_z} in -9 and 9:
+			if {_x} is -11:
+				if {_z} is -9:
+					continue
+			zg_blok({_c}, {_x}, 1, {_z}, gilded blackstone)
+			zg_blok({_c}, {_x}, 2, {_z}, potted flowering azalea bush)
+	zg_stoiska()
+
+function zg_stoiska():
+	set {_c} to {zg::loc::hala}
+	if {_c} is not set:
+		stop
+	# MFC: lada przy północno-zachodniej ścianie, kucharz za ladą
+	for {_z} in integers from -9 to -6:
+		zg_blok({_c}, -12, 1, {_z}, spruce planks)
+		zg_blok({_c}, -12, 2, {_z}, brown concrete)
+		zg_blok({_c}, -12, 3, {_z}, red concrete)
+		zg_blok({_c}, -10, 1, {_z}, white concrete)
+		zg_blok({_c}, -10, 2, {_z}, red concrete)
+		zg_klikalne({_c}, -10, 1, {_z}, "mfc")
+		zg_klikalne({_c}, -10, 2, {_z}, "mfc")
+		zg_klikalne({_c}, -12, 1, {_z}, "mfc")
+		zg_blok({_c}, -9, 1, {_z}, red carpet)
+	zg_blok({_c}, -12, 1, -8, smoker)
+	zg_blok({_c}, -12, 1, -7, cauldron)
+	zg_blok({_c}, -12, 1, -6, composter)
+	zg_blok({_c}, -12, 2, -8, minecraft:lantern[hanging=false])
+	# handlarz: lada przy południowo-wschodniej ścianie
+	for {_z} in integers from 6 to 8:
+		zg_blok({_c}, 10, 1, {_z}, dark oak planks)
+		zg_blok({_c}, 10, 2, {_z}, gold block)
+		zg_blok({_c}, 11, 1, {_z}, barrel)
+		zg_klikalne({_c}, 10, 1, {_z}, "sklep")
+		zg_klikalne({_c}, 10, 2, {_z}, "sklep")
+		zg_klikalne({_c}, 11, 1, {_z}, "sklep")
+		zg_blok({_c}, 8, 1, {_z}, red carpet)
+	zg_blok({_c}, 11, 2, 7, minecraft:lantern[hanging=false])
+	zg_blok({_c}, 11, 1, 6, chest)
+	zg_blok({_c}, 11, 1, 8, chest)
+
+function zg_buduj_stol(c: location, m: text):
+	zg_paleta({_m})
+	# blat 7 x 5 z sukna, narożniki i rant z drewna
+	for {_x} in integers from -3 to 3:
+		for {_z} in integers from -2 to 2:
+			zg_blok({_c}, {_x}, 1, {_z}, {-pal::sukno})
+	for {_x} in -3 and 3:
+		for {_z} in -2 and 2:
+			zg_blok({_c}, {_x}, 1, {_z}, dark oak planks)
+	set {_rant} to minecraft:dark_oak_trapdoor[half=top;open=false]
+	for {_x} in -1, 0 and 1:
+		zg_blok({_c}, {_x}, 1, 3, {_rant})
+		zg_blok({_c}, {_x}, 1, -3, {_rant})
+	for {_x} in -3 and 3:
+		zg_blok({_c}, {_x}, 1, 3, {_rant})
+		zg_blok({_c}, {_x}, 1, -3, {_rant})
+	for {_z} in -2, -1, 1 and 2:
+		zg_blok({_c}, 4, 1, {_z}, {_rant})
+		zg_blok({_c}, -4, 1, {_z}, {_rant})
+	# krzesła
+	for {_x} in -2 and 2:
+		zg_blok({_c}, {_x}, 1, 3, minecraft:crimson_stairs[facing=south;half=bottom])
+		zg_blok({_c}, {_x}, 1, -3, minecraft:crimson_stairs[facing=north;half=bottom])
+	zg_blok({_c}, -4, 1, 0, minecraft:crimson_stairs[facing=west;half=bottom])
+	zg_blok({_c}, 4, 1, 0, minecraft:crimson_stairs[facing=east;half=bottom])
+	zg_zyrandol({_c}, 9, 7, 2)
+	# regały, beczki i rośliny pod ścianą
+	for {_x} in -7 and 7:
+		for {_z} in -4 and 4:
+			zg_blok({_c}, {_x}, 1, {_z}, bookshelf)
+			zg_blok({_c}, {_x}, 2, {_z}, potted fern)
+	for {_x} in -4 and 4:
+		for {_z} in -7 and 7:
+			zg_blok({_c}, {_x}, 1, {_z}, minecraft:barrel[facing=up])
+			zg_blok({_c}, {_x}, 2, {_z}, minecraft:lantern[hanging=false])
+
+function zg_buduj(p: player):
+	if {-zg::budowa} is set:
+		zg_blad({_p}, "Budowa już trwa.")
+		stop
+	set {-zg::budowa} to true
+	set {_l} to location of {_p}
+	set {_c} to location(floor(x-coordinate of {_l}) + 0.5, floor(y-coordinate of {_l}) - 1, floor(z-coordinate of {_l}) + 0.5, world of {_l})
+	zg_info({_p}, "Buduję salę główną i trzy pokoje pokerowe. To potrwa kilkanaście sekund.")
+	delete {zg::klik::*}
+	set {zg::loc::hala} to {_c}
+	set {zg::loc::stol1} to zg_loc({_c}, 46, 0, 0)
+	set {zg::loc::stol2} to zg_loc({_c}, -46, 0, 0)
+	set {zg::loc::stol3} to zg_loc({_c}, 0, 0, 46)
+	zg_paleta("hala")
+	zg_kopula({_c}, 16, 7, 5, 30)
+	wait 40 ticks
+	zg_buduj_hale({_c})
+	wait 5 ticks
+	teleport {_p} to zg_loc({_c}, 11, 1, 0, 90)
+	for {_t} in integers from 1 to 3:
+		zg_paleta("stol%{_t}%")
+		zg_kopula({zg::loc::stol%{_t}%}, 11, 5, 4, 45)
+		wait 30 ticks
+		zg_buduj_stol({zg::loc::stol%{_t}%}, "stol%{_t}%")
+		wait 5 ticks
+	zg_ozyw("hala")
+	delete {-zg::budowa}
+	zg_info({_p}, "<green>Kasyno gotowe! <gray>Gracze wchodzą przez <yellow>/kasyno<gray>. Przetestuj pokera z botem: <yellow>/kasynoadmin bot 1")
+	play sound "ui.toast.challenge_complete" with volume 0.8 and pitch 1 to {_p}
+
+function zg_zburz(p: player):
+	if {zg::loc::hala} is not set:
+		zg_blad({_p}, "Nie ma czego burzyć.")
+		stop
+	for {_m} in "hala", "stol1", "stol2" and "stol3":
+		for {_e} in {-ent::%{_m}%::*}:
+			delete entity within {_e}
+		set {_c} to {zg::loc::%{_m}%}
+		set {_r} to 18
+		if {_m} is not "hala":
+			set {_r} to 13
+		for {_x} in integers from 0 - {_r} to {_r}:
+			for {_y} in integers from 0 to 15:
+				for {_z} in integers from 0 - {_r} to {_r}:
+					if {_x} ^ 2 + {_z} ^ 2 <= {_r} ^ 2:
+						set block at zg_loc({_c}, {_x}, {_y}, {_z}) to air
+			wait 1 tick
+	delete {zg::loc::*}
+	delete {zg::klik::*}
+	zg_info({_p}, "Kasyno zburzone. Portfele graczy zostały nienaruszone.")
+
+
+# ─────────────────────────────────────────────────────────────────────────
+#  ZDARZENIA W KASYNIE
+# ─────────────────────────────────────────────────────────────────────────
+
+on right click:
+	if event-block is not set:
+		stop
+	set {_k} to {zg::klik::%zg_klucz(location of event-block)%}
+	if {_k} is not set:
+		if zg_w_kasynie(location of event-block) is true:
+			if player doesn't have permission "{@admin}":
+				cancel event
+		stop
+	if world of event-block is not world of {zg::loc::hala}:
+		stop
+	cancel event
+	if {_k} is "ruletka":
+		ru_wejdz(player)
+	else if {_k} is "kasa":
+		gui_menu(player)
+	else if {_k} is "wyjscie":
+		zg_wyjdz(player)
+	else if {_k} starts with "automat":
+		replace all "automat" in {_k} with ""
+		gui_automat(player, {_k} parsed as integer)
+	else if {_k} is "mfc":
+		gui_mfc(player)
+	else if {_k} is "sklep":
+		gui_sklep(player)
+	else if {_k} starts with "stol":
+		gui_stoly(player)
+
+on right click on villager:
+	if event-entity has scoreboard tag "zg_mfc":
+		cancel event
+		gui_mfc(player)
+		stop
+	if event-entity has scoreboard tag "zg_sklep":
+		cancel event
+		gui_sklep(player)
+		stop
+	if event-entity has scoreboard tag "zg":
+		cancel event
+		if zg_w_kasynie(location of event-entity) is true:
+			if {-pk::stol::%uuid of player%} is not set:
+				gui_menu(player)
+
+on consume:
+	set {_d} to data tag "mfc:danie" of event-item
+	if {_d} is set:
+		mfc_zjedz(player, {_d})
+		stop
+	set {_u} to data tag "sklep:uzycie" of event-item
+	if {_u} is "zoladek":
+		apply regeneration to player for 6 seconds
+		send action bar "<green>Żołądek na chwilę odpuszcza" to player
+
+on break:
+	if zg_w_kasynie(location of event-block) is true:
+		if player has permission "{@admin}":
+			if player's gamemode is creative:
+				stop
+		cancel event
+
+on place:
+	if zg_w_kasynie(location of event-block) is true:
+		if player has permission "{@admin}":
+			if player's gamemode is creative:
+				stop
+		cancel event
+
+on damage of player:
+	if zg_w_kasynie(location of victim) is true:
+		cancel event
+
+on spawn of monster:
+	if zg_w_kasynie(location of event-entity) is true:
+		cancel event
+
+# shift przy stole otwiera panel zamiast zrzucać z krzesła
+on dismount:
+	if event-entity is a player:
+		if {-pk::stol::%uuid of event-entity%} is set:
+			cancel event
+			if {-zg::gui::%uuid of event-entity%} is not set:
+				gui_poker(event-entity)
+
+on quit:
+	delete {-au::kreci::%uuid of player%}
+	if {-pk::stol::%uuid of player%} is set:
+		pk_wstan(player, false)
+
+on join:
+	set {zg::nick::%uuid of player%} to "%player%"
+	# karty innych graczy muszą zostać tajne także dla kogoś, kto właśnie wszedł
+	for {_t} in integers from 1 to 3:
+		for {_s} in integers from 1 to 6:
+			for {_n} in 1 and 2:
+				set {_e} to {-pk::%{_t}%::karty-ent::przod-%{_s}%-%{_n}%}
+				if {_e} is valid:
+					hide {_e} from player
+	if zg_w_kasynie(location of player) is true:
+		wait 10 ticks
+		if player is online:
+			zg_wyjdz(player)
+
+
+# ─────────────────────────────────────────────────────────────────────────
+#  KOMENDY
+# ─────────────────────────────────────────────────────────────────────────
+
+command /kasyno:
+	description: Kasyno Złoty Grosz: menu, kasa, ranking
+	aliases: /casino, /zg
+	executable by: players
+	subcommand [menu]:
+		trigger:
+			gui_menu(player)
+	subcommand wejdz:
+		trigger:
+			zg_wejdz(player)
+	subcommand wyjdz:
+		trigger:
+			if {-pk::stol::%uuid of player%} is set:
+				pk_wstan(player, true)
+			else if zg_w_kasynie(location of player) is true:
+				zg_wyjdz(player)
+			else:
+				zg_blad(player, "Nie jesteś w kasynie.")
+	subcommand wplac:
+		trigger:
+			gui_wplata(player, "wplata")
+	subcommand wyplac:
+		trigger:
+			gui_wyplata(player)
+	subcommand saldo:
+		trigger:
+			zg_info(player, "Portfel: <green>%zg_kwota(zg_saldo(uuid of player))%")
+	subcommand ranking:
+		trigger:
+			zg_ranking(player)
+	subcommand mfc:
+		trigger:
+			lokale_idz(player, -8.5, -7.5, 90)
+			gui_mfc(player)
+	subcommand sklep:
+		trigger:
+			lokale_idz(player, 8.5, 7, -90)
+			gui_sklep(player)
+
+command /mfc:
+	description: Restauracja MFC w kasynie
+	executable by: players
+	trigger:
+		lokale_idz(player, -8.5, -7.5, 90)
+		gui_mfc(player)
+
+command /sklep:
+	description: Sklep handlarza w kasynie
+	aliases: /handlarz
+	executable by: players
+	trigger:
+		lokale_idz(player, 8.5, 7, -90)
+		gui_sklep(player)
+
+command /ruletka:
+	description: Teleport do ruletki i obstawianie
+	executable by: players
+	trigger:
+		ru_wejdz(player)
+
+command /automat:
+	description: Automat z trzema bębnami
+	aliases: /automaty, /slot
+	executable by: players
+	trigger:
+		gui_automat(player, 0)
+
+command /poker:
+	description: Poker Texas Hold'em na itemy
+	executable by: players
+	subcommand [stoly]:
+		trigger:
+			gui_stoly(player)
+	subcommand dolacz <stol: integer between 1 and 3>:
+		trigger:
+			pk_dolacz(player, {_stol}, {-pk::%{_stol}%::max})
+	subcommand zapros <kto: player>:
+		trigger:
+			set {_t} to {-pk::stol::%uuid of player%}
+			if {_t} is not set:
+				zg_blad(player, "Najpierw usiądź przy stole: /poker")
+			else if {_kto} is player:
+				zg_blad(player, "Nie możesz zaprosić siebie.")
+			else:
+				send formatted "{@p} <yellow>%player% <gray>zaprasza Cię do pokera: <white>%{-pk::%{_t}%::nazwa}% <gray>(ciemne %zg_kwota({-pk::%{_t}%::sb})% / %zg_kwota({-pk::%{_t}%::bb})%) <click:run_command:'/poker dolacz %{_t}%'><hover:show_text:'Teleport do stołu'><green><bold>[DOŁĄCZ]</bold></hover></click>" to {_kto}
+				play sound "block.note_block.chime" with volume 1 and pitch 1.4 to {_kto}
+				zg_info(player, "Zaproszenie wysłane do <yellow>%{_kto}%<gray>.")
+	subcommand pas:
+		trigger:
+			pk_komenda(player, "pas", 0)
+	subcommand czekaj:
+		trigger:
+			pk_komenda(player, "czekaj", 0)
+	subcommand sprawdz:
+		trigger:
+			pk_komenda(player, "sprawdz", 0)
+	subcommand podbij <kwota: text>:
+		trigger:
+			pk_komenda(player, "podbij", zg_parsuj({_kwota}))
+	subcommand allin:
+		trigger:
+			pk_komenda(player, "allin", 0)
+	subcommand wyjdz:
+		trigger:
+			pk_wstan(player, true)
+
+command /kasynoadmin:
+	description: Budowa i zarządzanie kasynem
+	aliases: /kadmin
+	permission: {@admin}
+	executable by: players
+	subcommand [pomoc]:
+		trigger:
+			send "" to player
+			send "  <gold><bold>{@nazwa}: administracja" to player
+			send "  <yellow>/kasynoadmin buduj <gray>stawia kasyno tam, gdzie stoisz" to player
+			send "  <yellow>/kasynoadmin zburz <gray>usuwa budynki" to player
+			send "  <yellow>/kasynoadmin bot <1-3> <gray>dosadza bota do stołu" to player
+			send "  <yellow>/kasynoadmin skarbiec <gray>dokłada itemy do wypłat" to player
+			send "  <yellow>/kasynoadmin stoiska <gray>dostawia MFC i sklep do już zbudowanej sali" to player
+			send "  <yellow>/kasynoadmin daj <nick> <kwota> <gray>dopisuje do portfela" to player
+			send "  <yellow>/kasynoadmin zabierz <nick> <kwota> <gray>odejmuje z portfela" to player
+			send "" to player
+	subcommand buduj:
+		trigger:
+			zg_buduj(player)
+	subcommand zburz:
+		trigger:
+			zg_zburz(player)
+	subcommand skarbiec:
+		trigger:
+			gui_wplata(player, "skarbiec")
+	subcommand stoiska:
+		trigger:
+			if {zg::loc::hala} is not set:
+				zg_blad(player, "Najpierw zbuduj kasyno: /kasynoadmin buduj")
+			else:
+				zg_stoiska()
+				zg_info(player, "Dostawiono restaurację MFC i sklep handlarza. Wejdź do sali, żeby zobaczyć kucharza i Zenka.")
+	subcommand bot <stol: integer between 1 and 3>:
+		trigger:
+			if {zg::loc::stol%{_stol}%} is not set:
+				zg_blad(player, "Najpierw zbuduj kasyno: /kasynoadmin buduj")
+			else if pk_zajete({_stol}) is 0:
+				zg_blad(player, "Najpierw ktoś musi usiąść przy tym stole.")
+			else if pk_bot_dodaj({_stol}) is true:
+				zg_info(player, "Bot dosiadł się do stołu %{_stol}%.")
+			else:
+				zg_blad(player, "Przy tym stole nie ma wolnych miejsc.")
+	subcommand daj <kto: player> <kwota: text>:
+		trigger:
+			set {_n} to zg_parsuj({_kwota})
+			add {_n} to {zg::saldo::%uuid of {_kto}%}
+			zg_info(player, "Dopisano <green>%zg_kwota({_n})% <gray>graczowi <yellow>%{_kto}%<gray>.")
+			zg_info({_kto}, "Administrator dopisał Ci <green>%zg_kwota({_n})%<gray>.")
+	subcommand zabierz <kto: player> <kwota: text>:
+		trigger:
+			set {_n} to min(zg_parsuj({_kwota}), zg_saldo(uuid of {_kto}))
+			remove {_n} from {zg::saldo::%uuid of {_kto}%}
+			zg_info(player, "Odjęto <red>%zg_kwota({_n})% <gray>graczowi <yellow>%{_kto}%<gray>.")
